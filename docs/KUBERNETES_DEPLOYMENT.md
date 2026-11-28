@@ -19,7 +19,7 @@ The images were built on the Raspberry Pi for ARM64 and imported into K3s's cont
 - `protube-backend:1.0.0`
 - `protube-frontend:1.0.0`
 
-The frontend image includes a local edit to `frontend/docker/nginx.conf` that removes the `/storage/` proxy route. This deployment uses local file storage and does not run S3/SeaweedFS. The edit was uncommitted in the Raspberry Pi repository (`git status` showed `M frontend/docker/nginx.conf`); preserve or recreate it before rebuilding the frontend. The Kubernetes deployment itself was created from `~/protube-k8s.yaml` on the Pi and was not committed to the repository.
+This deployment uses local file storage and does not run S3/SeaweedFS. The standard `frontend/docker/nginx.conf` includes the `/storage/` proxy route for the Docker Compose S3 setup. The Kubernetes frontend image uses the committed local-storage variant, `frontend/docker/nginx.local.conf`, which omits that route so Nginx does not try to resolve a missing `s3` service. Select it at build time with `--build-arg NGINX_CONFIG=docker/nginx.local.conf`. The Kubernetes deployment itself was created from `~/protube-k8s.yaml` on the Pi.
 
 ## Architecture
 
@@ -164,7 +164,7 @@ K3s does not automatically rebuild or deploy new repository commits. The running
 The Pi repository was on `develop` at the deployment commit listed above. The deployment has not been switched to `main`. Before updating from another branch:
 
 1. Back up PostgreSQL and `/opt/protube/videos`.
-2. Check the repository status and preserve the uncommitted Nginx change, or replace it with a committed deployment configuration that supports local storage.
+2. Select the local-storage Nginx configuration when rebuilding the frontend: `--build-arg NGINX_CONFIG=docker/nginx.local.conf`.
 3. Check out and update the intended branch only after resolving local changes.
 4. Rebuild the backend and frontend images on the Pi with new version tags.
 5. Import the images into K3s containerd.
@@ -176,7 +176,8 @@ Example build and import commands (replace the tag with the release identifier b
 ```bash
 cd ~/LSII_Hustrle_Hards
 sudo docker build -t protube-backend:1.0.1 ./backend
-sudo docker build -t protube-frontend:1.0.1 ./frontend
+sudo docker build --build-arg NGINX_CONFIG=docker/nginx.local.conf \
+  -t protube-frontend:1.0.1 ./frontend
 sudo docker save protube-backend:1.0.1 | sudo k3s ctr images import -
 sudo docker save protube-frontend:1.0.1 | sudo k3s ctr images import -
 ```
@@ -191,4 +192,4 @@ Before applying a manifest with new image tags, change the backend and frontend 
 - Local-path storage is tied to this node and SSD.
 - Backups must be stored separately from the Pi.
 - The current deployment manifest lives at `~/protube-k8s.yaml` on the Pi and should be brought into version control (without secrets) for reproducibility.
-- The local Nginx edit is required by the current local-storage deployment and must not be lost during source updates.
+- The frontend image must be built with `NGINX_CONFIG=docker/nginx.local.conf` for this local-storage Kubernetes deployment. The default configuration remains intended for the S3-backed Docker Compose deployment.
