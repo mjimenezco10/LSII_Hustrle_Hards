@@ -58,9 +58,22 @@ python3 main.py --store=/absolute/path/to/videos --id=10 --videos=../../resource
 | `ENV_PROTUBE_CACHE`                | optional                | Cache of the video list and search pages: `none` (default) or `redis` (see [Cache (Redis)](#cache-redis)) |
 | `ENV_PROTUBE_REDIS_*`              | `ENV_PROTUBE_CACHE=redis` | `HOST` (`localhost`), `PORT` (`6379`), `PASSWORD` (empty: no password) |
 | `ENV_PROTUBE_CACHE_TTL_MINUTES`    | optional                | Minutes a cached page lasts (default `10`) |
+| `ENV_PROTUBE_CORS_ALLOWED_ORIGINS` | optional                | Comma-separated exact browser origins allowed to call the API; defaults to `http://localhost:5173,http://localhost:5174` for development |
 
 Never commit real secrets or personal paths. The shared run configurations in `.run/` do **not** set
 `ENV_PROTUBE_STORE_DIR`: set it once as a user environment variable on your machine and restart IntelliJ.
+
+The API requires authentication by default. Only documented public browsing, authentication, and view-count routes
+are explicitly public in `SecurityConfig`; new API endpoints therefore stay protected unless deliberately opened.
+CORS uses exact origins from `ENV_PROTUBE_CORS_ALLOWED_ORIGINS`. The Docker Compose frontend is same-origin with the
+API and does not need an additional public CORS origin.
+
+The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
+10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives
+through Cloudflare Tunnel, Nginx keys this limit using Cloudflare's `CF-Connecting-IP` header. The frontend should
+only be reachable through the trusted proxy in deployments that rely on this header. The backend runtime image runs
+as UID/GID 10001 rather than root. Kubernetes deployments using a writable `hostPath` for local media must grant that
+UID/GID write access to the mounted directory.
 
 ```powershell
 # Windows (permanent, for your user)

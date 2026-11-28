@@ -67,11 +67,12 @@ public class MvcConfig implements WebMvcConfigurer {
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        String[] allowedOrigins = env.getProperty("pro_tube.cors.allowed-origins", String[].class);
         registry.addMapping("/api/**")
-                .allowedOriginPatterns("*")
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "HEAD", "POST", "PUT", "DELETE");
         registry.addMapping("/auth/**")
-                .allowedOriginPatterns("*");
+                .allowedOrigins(allowedOrigins);
     }
 
     /**

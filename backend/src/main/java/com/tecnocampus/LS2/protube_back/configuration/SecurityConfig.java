@@ -37,31 +37,22 @@ public class SecurityConfig {
                         // Documentation: the OpenAPI description and Swagger UI are public
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .permitAll()
-                        .requestMatchers("/api/auth/me").authenticated()
-                        // Account settings always belong to the logged-in user
-                        .requestMatchers("/api/account", "/api/account/**").authenticated()
-                        // US-03: anyone sees the public profiles; the owner edits theirs under /api/account
-                        .requestMatchers(HttpMethod.GET, "/api/profiles/**").permitAll()
-                        // US-12: favourites always belong to the logged-in user
-                        .requestMatchers("/api/favourites/**").authenticated()
-                        // US-13: anyone sees the subscribers of a channel, only logged-in users subscribe
-                        .requestMatchers(HttpMethod.GET, "/api/subscriptions/channel").permitAll()
-                        .requestMatchers("/api/subscriptions/**").authenticated()
-                        // US-06: only logged-in users can upload
-                        .requestMatchers(HttpMethod.POST, "/api/videos").authenticated()
-                        // US-07: only logged-in users can edit (the service checks they own the video)
-                        .requestMatchers(HttpMethod.PUT, "/api/videos/*").authenticated()
-                        // US-09: only logged-in users can comment
-                        .requestMatchers(HttpMethod.POST, "/api/videos/*/comments").authenticated()
-                        // Video ratings: anyone sees the average, only logged-in users rate
-                        .requestMatchers(HttpMethod.PUT, "/api/videos/*/rating").authenticated()
-                        // US-10: only logged-in users can reply to and like comments
-                        .requestMatchers(HttpMethod.POST, "/api/videos/*/comments/*/replies").authenticated()
-                        .requestMatchers("/api/videos/*/comments/*/like").authenticated()
-                        // US-11: anyone can count a view, but only logged-in users see their analytics
+                        // Public authentication flows; all other API routes require a valid session by default
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                                "/api/auth/google", "/api/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/google/config").permitAll()
+                        // Public video browsing and rating summaries
+                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/*",
+                                "/api/videos/*/rating").permitAll()
+                        // Public profiles and channel subscriber counts
+                        .requestMatchers(HttpMethod.GET, "/api/profiles/**", "/api/subscriptions/channel").permitAll()
+                        // HEAD is the HTTP equivalent of GET for these public resources
+                        .requestMatchers(HttpMethod.HEAD, "/api/videos", "/api/videos/*", "/api/videos/*/rating",
+                                "/api/profiles/**", "/api/subscriptions/channel").permitAll()
+                        // Anyone may record a view; the service associates authenticated viewers when available
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/views").permitAll()
-                        .requestMatchers("/api/analytics", "/api/analytics/**").authenticated()
-                        // Everything else stays public for now; protect new endpoints here as they are added
+                        // Fail closed for current and future API endpoints unless explicitly made public above
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
 
