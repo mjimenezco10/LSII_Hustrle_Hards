@@ -21,11 +21,7 @@ const ProfilePage = () => {
   const { profile, status, setProfile, retry } = useProfile(name);
 
   if (status === 'loading') {
-    return (
-      <p role="status" className="text-muted">
-        {t('profile.loading')}
-      </p>
-    );
+    return <output className="d-block text-muted mb-3">{t('profile.loading')}</output>;
   }
   if (status === 'notFound') {
     return (

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { isUnauthorized, toApiError } from '../auth/authApi';
 import { useAuth } from '../auth/authContext';
@@ -32,6 +32,12 @@ const CommentForm = ({ videoId, onCommentAdded, parentId, onCancel }: Props) => 
   const [error, setError] = useState<string | null>(null);
   // The token was rejected (e.g. it expired): the user has to log in again
   const [sessionExpired, setSessionExpired] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+
+  // A reply form is opened on purpose, so the user can type right away
+  useEffect(() => {
+    if (isReply) textarea.current?.focus();
+  }, [isReply]);
 
   // Page to come back to after logging in
   const loginState = { from: `${location.pathname}${location.search}` };
@@ -83,8 +89,7 @@ const CommentForm = ({ videoId, onCommentAdded, parentId, onCancel }: Props) => 
           className="form-control"
           rows={2}
           placeholder={t('comments.placeholder', { label })}
-          // A reply form is opened on purpose, so the user can type right away
-          autoFocus={isReply}
+          ref={textarea}
           maxLength={MAX_COMMENT_LENGTH}
           value={text}
           onChange={(event) => setText(event.target.value)}

@@ -87,11 +87,7 @@ const VideoDetail = ({ id }: { id: number }) => {
     );
   }
   if (status === 'loading' || !video) {
-    return (
-      <p role="status" className="text-muted">
-        {t('video.loading')}
-      </p>
-    );
+    return <output className="d-block text-muted mb-3">{t('video.loading')}</output>;
   }
 
   const titleHashtags = extractHashtags(video.description ?? '').slice(0, TITLE_HASHTAGS);
@@ -249,7 +245,7 @@ const AgeGate = ({ video, children }: { video: Video; children: ReactElement }) 
   }
   const style = { '--age-gate-image': `url(${toMediaUrl(video.thumbnailUrl)})` } as CSSProperties;
   return (
-    <div className="age-gate" style={style} role="region" aria-label={t('video.ageRestricted')}>
+    <section className="age-gate" style={style} aria-label={t('video.ageRestricted')}>
       <span className="age-badge">18+</span>
       <h2>{t('video.ageRestricted')}</h2>
       {user ? (
@@ -267,7 +263,7 @@ const AgeGate = ({ video, children }: { video: Video; children: ReactElement }) 
           </Link>
         </>
       )}
-    </div>
+    </section>
   );
 };
 
