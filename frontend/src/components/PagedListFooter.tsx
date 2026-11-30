@@ -29,9 +29,7 @@ const PagedListFooter = ({
 }: Props) => (
   <div className="d-flex flex-column align-items-center gap-2 my-4">
     {status === 'loading' && (
-      <p role="status" className={hideLoadingText ? 'visually-hidden' : 'text-muted mb-0'}>
-        {loadingText}
-      </p>
+      <output className={hideLoadingText ? 'visually-hidden' : 'd-block text-muted mb-0'}>{loadingText}</output>
     )}
     {status === 'error' && (
       <div role="alert" className="alert alert-danger d-flex align-items-center gap-3 mb-0">

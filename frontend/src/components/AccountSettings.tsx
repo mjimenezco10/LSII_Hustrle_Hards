@@ -77,11 +77,7 @@ const AccountRow = ({
       <div className="settings-row-text">
         <span id={`${id}-label`}>{label}</span>
         {hint && <small>{hint}</small>}
-        {saved && (
-          <small role="status" className="settings-success">
-            {successMessage}
-          </small>
-        )}
+        {saved && <output className="settings-success small">{successMessage}</output>}
       </div>
       {open ? (
         <form className="settings-account-form" aria-labelledby={`${id}-label`} onSubmit={onSubmit} noValidate>

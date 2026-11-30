@@ -61,6 +61,7 @@ const VideoCard = ({ video }: Props) => {
               autoPlay
               loop
               playsInline
+              tabIndex={-1}
               aria-hidden="true"
               data-testid="video-preview"
               onTimeUpdate={(event) => {

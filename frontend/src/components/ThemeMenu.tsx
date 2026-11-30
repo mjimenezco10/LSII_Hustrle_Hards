@@ -41,21 +41,20 @@ const ThemeMenu = () => {
         <ThemeIcon theme={theme} size={22} />
       </button>
       {open && (
-        <ul className="pt-menu pt-theme-menu" role="group" aria-label={t('nav.theme')}>
+        <fieldset className="pt-menu pt-theme-menu" aria-label={t('nav.theme')}>
           {THEME_OPTIONS.map((option) => (
-            <li key={option.value}>
-              <button
-                type="button"
-                className="pt-menu-item pt-theme-option"
-                aria-pressed={preference === option.value}
-                onClick={() => choose(option.value)}
-              >
-                <ThemeIcon theme={option.value} size={18} />
-                {t(THEME_LABEL_KEYS[option.value])}
-              </button>
-            </li>
+            <button
+              key={option.value}
+              type="button"
+              className="pt-menu-item pt-theme-option"
+              aria-pressed={preference === option.value}
+              onClick={() => choose(option.value)}
+            >
+              <ThemeIcon theme={option.value} size={18} />
+              {t(THEME_LABEL_KEYS[option.value])}
+            </button>
           ))}
-        </ul>
+        </fieldset>
       )}
     </div>
   );

@@ -55,11 +55,7 @@ const MyAnalytics = () => {
         <p className="text-muted mb-0">{t('analytics.subtitle')}</p>
       </header>
 
-      {status === 'loading' && (
-        <p role="status" className="text-muted">
-          {t('analytics.loading')}
-        </p>
-      )}
+      {status === 'loading' && <output className="d-block text-muted mb-3">{t('analytics.loading')}</output>}
       {status === 'unauthorized' && (
         <div role="alert" className="alert alert-warning d-flex align-items-center gap-3">
           <span>{t('analytics.sessionExpired')}</span>

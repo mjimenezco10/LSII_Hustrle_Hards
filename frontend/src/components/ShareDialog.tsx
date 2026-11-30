@@ -55,14 +55,10 @@ const ShareDialog = ({ url, title, currentTime, onClose }: Props) => {
   };
 
   return (
-    <div className="share-backdrop" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="share-dialog"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <div className="share-backdrop">
+      {/* Clicking outside the dialog closes it; hidden from the keyboard, which has Escape and the close button */}
+      <button type="button" className="share-backdrop-close" tabIndex={-1} aria-hidden="true" onClick={onClose} />
+      <dialog open aria-modal="true" aria-labelledby={titleId} className="share-dialog">
         <div className="share-header">
           <h2 id={titleId}>{t('video.share')}</h2>
           <button
@@ -106,9 +102,7 @@ const ShareDialog = ({ url, title, currentTime, onClose }: Props) => {
             {copied ? t('video.copied') : t('video.copy')}
           </button>
         </div>
-        <p className="visually-hidden" role="status">
-          {copied ? t('video.linkCopied') : ''}
-        </p>
+        <output className="visually-hidden">{copied ? t('video.linkCopied') : ''}</output>
 
         {start > 0 && (
           <div className="form-check mt-3">
@@ -127,7 +121,7 @@ const ShareDialog = ({ url, title, currentTime, onClose }: Props) => {
             </label>
           </div>
         )}
-      </div>
+      </dialog>
     </div>
   );
 };

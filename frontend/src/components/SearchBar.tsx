@@ -111,9 +111,12 @@ const SearchBar = ({ initialQuery = '', onSearch }: Props) => {
                 aria-selected={index === activeIndex}
                 className={`list-group-item list-group-item-action text-start${index === activeIndex ? ' active' : ''}`}
                 style={{ cursor: 'pointer' }}
-                // Keeps the focus in the input, so its blur does not close the list before the click
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(video)}
+                // On mousedown, keeping the focus in the input: its blur would close the list before a click.
+                // The keyboard picks an option from the input (arrows + Enter)
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  choose(video);
+                }}
               >
                 {video.title}
               </li>

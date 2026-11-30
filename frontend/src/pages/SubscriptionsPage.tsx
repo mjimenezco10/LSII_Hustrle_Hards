@@ -42,11 +42,7 @@ const SubscribedChannels = () => {
         {t('library.channelsTitle')}
       </h2>
 
-      {status === 'loading' && (
-        <p role="status" className="text-muted mb-0">
-          {t('library.channelsLoading')}
-        </p>
-      )}
+      {status === 'loading' && <output className="d-block text-muted mb-0">{t('library.channelsLoading')}</output>}
       {status === 'error' && (
         <div role="alert" className="alert alert-danger d-flex align-items-center gap-3 mb-0">
           <span>{t('library.channelsError')}</span>

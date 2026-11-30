@@ -236,6 +236,10 @@ http://localhost:9000/dashboard?id=VegaAlbert_LSII_Hustrle_Hards. The data is ke
 * Run the scanner from a normal clone: in a `git worktree` it fails with "Unable to open Git repository" (the
   scanner cannot follow the worktree's `.git` file); add `-Dsonar.scm.disabled=true` there.
 * On Apple Silicon the scanner image runs emulated (amd64): it works, only slower.
+* Accessibility: the built-in profiles do not activate every rule tagged `accessibility`. Create a quality profile
+  for TypeScript and JavaScript (**Quality Profiles → Sonar way comprehensive → Copy**, or activate the missing rules
+  with **Activate More → Tag: accessibility → Bulk Change**), set it as default and re-run the scanner. Issues:
+  **Issues → Tag: accessibility**. Use a *User Token* for this; a *Global Analysis Token* can only run the scanner.
 
 **In CI**, through [SonarCloud](https://sonarcloud.io) (free for public repositories). A repository admin sets it up
 once:

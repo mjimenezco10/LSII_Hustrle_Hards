@@ -130,13 +130,13 @@ const ProfileEditForm = ({ profile, onChange, onClose }: Props) => {
           <small id="profile-avatar-hint" className="text-muted">
             {t('profile.avatarHint')}
           </small>
-          {avatarFeedback && (
-            <p
-              role={avatarFeedback.kind === 'error' ? 'alert' : 'status'}
-              className={`small mb-0 mt-1 profile-${avatarFeedback.kind}`}
-            >
+          {avatarFeedback?.kind === 'error' && (
+            <p role="alert" className="small mb-0 mt-1 profile-error">
               {avatarFeedback.text}
             </p>
+          )}
+          {avatarFeedback?.kind === 'success' && (
+            <output className="d-block small mb-0 mt-1 profile-success">{avatarFeedback.text}</output>
           )}
         </div>
       </div>
@@ -201,11 +201,12 @@ const ProfileEditForm = ({ profile, onChange, onClose }: Props) => {
           </div>
         </div>
 
-        {feedback && (
-          <p role={feedback.kind === 'error' ? 'alert' : 'status'} className={`profile-${feedback.kind}`}>
+        {feedback?.kind === 'error' && (
+          <p role="alert" className="profile-error">
             {feedback.text}
           </p>
         )}
+        {feedback?.kind === 'success' && <output className="d-block mb-3 profile-success">{feedback.text}</output>}
 
         <div className="d-flex gap-2">
           <button type="submit" className="btn btn-primary" disabled={saving}>

@@ -39,21 +39,20 @@ const LanguageMenu = () => {
         </span>
       </button>
       {open && (
-        <ul className="pt-menu pt-theme-menu" role="group" aria-label={t('nav.language')}>
+        <fieldset className="pt-menu pt-theme-menu" aria-label={t('nav.language')}>
           {LANGUAGES.map((option) => (
-            <li key={option.value}>
-              <button
-                type="button"
-                lang={option.value}
-                className="pt-menu-item pt-theme-option"
-                aria-pressed={language === option.value}
-                onClick={() => choose(option.value)}
-              >
-                {option.label}
-              </button>
-            </li>
+            <button
+              key={option.value}
+              type="button"
+              lang={option.value}
+              className="pt-menu-item pt-theme-option"
+              aria-pressed={language === option.value}
+              onClick={() => choose(option.value)}
+            >
+              {option.label}
+            </button>
           ))}
-        </ul>
+        </fieldset>
       )}
     </div>
   );

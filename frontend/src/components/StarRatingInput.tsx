@@ -21,30 +21,26 @@ const StarRatingInput = ({ value, onRate, disabled = false }: Props) => {
   const shown = preview ?? value ?? 0;
 
   return (
-    <div
-      className="star-input"
-      role="radiogroup"
-      aria-label={t('video.yourRating')}
-      onMouseLeave={() => setPreview(null)}
-      aria-disabled={disabled}
-    >
-      {SCORES.map((score) => (
-        <button
-          key={score}
-          type="button"
-          role="radio"
-          aria-checked={value === score}
-          aria-label={t('video.stars', { count: score })}
-          className={`star-input-star${score <= shown ? ' is-on' : ''}`}
-          disabled={disabled}
-          onMouseEnter={() => setPreview(score)}
-          onFocus={() => setPreview(score)}
-          onBlur={() => setPreview(null)}
-          onClick={() => onRate(score)}
-        >
-          ★
-        </button>
-      ))}
+    <div className="star-input-hover" onMouseLeave={() => setPreview(null)}>
+      <div className="star-input" role="radiogroup" aria-label={t('video.yourRating')} aria-disabled={disabled}>
+        {SCORES.map((score) => (
+          <button
+            key={score}
+            type="button"
+            role="radio"
+            aria-checked={value === score}
+            aria-label={t('video.stars', { count: score })}
+            className={`star-input-star${score <= shown ? ' is-on' : ''}`}
+            disabled={disabled}
+            onMouseEnter={() => setPreview(score)}
+            onFocus={() => setPreview(score)}
+            onBlur={() => setPreview(null)}
+            onClick={() => onRate(score)}
+          >
+            ★
+          </button>
+        ))}
+      </div>
     </div>
   );
 };
