@@ -1,0 +1,26 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "ProTube frontend",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "exclude": [
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "src/test/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/vite-env.d.ts",
+    "src/components/TestLink.tsx",
+    "src/components/TestLinkPro.tsx"
+  ],
+  "tsconfig": "./tsconfig.typedoc.json",
+  "out": "docs",
+  "readme": "none",
+  "excludePrivate": true,
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": ["Function", "Variable", "Class", "Interface", "TypeAlias", "Enum"]
+}

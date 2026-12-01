@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// US-11: analytics page of my videos
+/** US-11: analytics page of my videos */
 export const analytics = defineMessages(
   {
     title: 'Analytics',

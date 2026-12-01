@@ -45,6 +45,7 @@ export const AppRoutes = () => (
   </Routes>
 );
 
+/** Root component: providers, layout and the routes of every page. */
 function App() {
   return (
     <ThemeProvider>

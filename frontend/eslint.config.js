@@ -8,7 +8,7 @@ import prettierESLint from 'eslint-plugin-prettier/recommended';
 export default [
   prettierESLint,
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
+    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'docs/**'],
   },
   ...tseslint.config({
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

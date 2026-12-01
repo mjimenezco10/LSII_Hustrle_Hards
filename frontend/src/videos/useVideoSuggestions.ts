@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { fetchVideos, type VideoSummary } from './videosApi';
 
+/** Maximum titles suggested while typing a search. */
 export const MAX_SUGGESTIONS = 5;
-// Shorter texts match almost every video, so they get no suggestions
+/** Shorter texts match almost every video, so they get no suggestions */
 export const MIN_SUGGESTION_LENGTH = 2;
-// Wait until the user stops typing instead of sending one request per key
+/** Wait until the user stops typing instead of sending one request per key */
 export const SUGGESTION_DELAY_MS = 300;
 
 /**

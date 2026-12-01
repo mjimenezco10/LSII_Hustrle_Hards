@@ -374,7 +374,7 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
 type ThumbnailOptionProps = {
   blob: Blob;
   label: string;
-  // Accessible name, e.g. "Use frame 1 as thumbnail"
+  /** Accessible name, e.g. "Use frame 1 as thumbnail" */
   ariaLabel: string;
   selected: boolean;
   onSelect: () => void;

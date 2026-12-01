@@ -8,11 +8,11 @@ import Avatar from './Avatar';
 
 type Props = {
   videoId: number;
-  // Receives the comment saved by the backend, to show it under the video
+  /** Receives the comment saved by the backend, to show it under the video */
   onCommentAdded: (comment: VideoComment) => void;
-  // US-10: with a comment id, the form posts a reply to that comment
+  /** US-10: with a comment id, the form posts a reply to that comment */
   parentId?: number;
-  // US-10: called by "Cancel" in a reply form, to close it
+  /** US-10: called by "Cancel" in a reply form, to close it */
   onCancel?: () => void;
 };
 

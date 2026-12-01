@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Video catalog: home page, video grid and cards, search box and the "not found" page
+/** Video catalog: home page, video grid and cards, search box and the "not found" page */
 export const videos = defineMessages(
   {
     listLabel: 'Videos',

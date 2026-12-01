@@ -3,7 +3,7 @@ import VideoCard from './VideoCard';
 
 type Props = {
   videos: VideoSummary[];
-  // Accessible name of the list, e.g. "Videos" or "Favourite videos"
+  /** Accessible name of the list, e.g. "Videos" or "Favourite videos" */
   label: string;
 };
 

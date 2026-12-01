@@ -5,8 +5,11 @@ import type { Theme } from '../settings/settings';
  */
 export type ResolvedTheme = 'light' | 'dark';
 
-// Kept in localStorage, like the session, so it survives reloads. The inline script of index.html reads the same key
+/**
+ * Kept in localStorage, like the session, so it survives reloads. The inline script of index.html reads the same key
+ */
 export const THEME_STORAGE_KEY = 'protube.theme';
+/** Media query that tells whether the system uses a dark theme. */
 export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
 const THEMES: readonly Theme[] = ['light', 'dark', 'system'];
@@ -23,6 +26,7 @@ export function loadThemePreference(): Theme {
   }
 }
 
+/** Remembers the chosen theme in `localStorage`. */
 export function saveThemePreference(theme: Theme): void {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -38,6 +42,7 @@ export function systemPrefersDark(): boolean {
   return window.matchMedia?.(DARK_SCHEME_QUERY).matches ?? true;
 }
 
+/** Theme to apply: the chosen one, or the one of the system for `system`. */
 export function resolveTheme(theme: Theme, systemDark: boolean): ResolvedTheme {
   if (theme === 'system') {
     return systemDark ? 'dark' : 'light';

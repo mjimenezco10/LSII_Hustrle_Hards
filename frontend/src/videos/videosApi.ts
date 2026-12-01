@@ -2,39 +2,42 @@ import axios from 'axios';
 import { getEnv } from '../utils/Env';
 import type { VideoCategory } from './categories';
 
+/** Video as shown in the lists. */
 export type VideoSummary = {
   id: number;
   title: string;
   author: string | null;
   durationSeconds: number;
-  // ISO date
+  /** ISO date */
   publishedAt: string;
-  // Paths under /media, e.g. /media/0.webp and /media/0.mp4 (the video is played as a preview on hover)
+  /** Paths under /media, e.g. /media/0.webp and /media/0.mp4 (the video is played as a preview on hover) */
   thumbnailUrl: string;
   videoUrl: string;
-  // Shown with an 18+ badge and without hover preview
+  /** Shown with an 18+ badge and without hover preview */
   ageRestricted: boolean;
 };
 
+/** One page of a paginated list. */
 export type Page<T> = {
   content: T[];
-  // Zero-based
+  /** Zero-based */
   page: number;
   size: number;
   totalElements: number;
   totalPages: number;
 };
 
+/** Comment of a video, with its replies and likes. */
 export type VideoComment = {
   id: number;
   author: string;
   text: string;
   likeCount: number;
-  // ISO date; null for imported comments without a date
+  /** ISO date; null for imported comments without a date */
   publishedAt: string | null;
-  // US-10: whether the logged-in user likes it (always false for anonymous visitors)
+  /** US-10: whether the logged-in user likes it (always false for anonymous visitors) */
   likedByMe: boolean;
-  // US-10: replies, oldest first. Always empty for a reply: there is only one level
+  /** US-10: replies, oldest first. Always empty for a reply: there is only one level */
   replies: VideoComment[];
 };
 
@@ -46,6 +49,7 @@ export type CommentLike = {
   liked: boolean;
 };
 
+/** Video with all its details and comments, for the detail page. */
 export type VideoDetail = {
   id: number;
   title: string;
@@ -54,16 +58,16 @@ export type VideoDetail = {
   durationSeconds: number;
   width: number | null;
   height: number | null;
-  // ISO date
+  /** ISO date */
   publishedAt: string;
-  // Paths under /media, e.g. /media/0.mp4
+  /** Paths under /media, e.g. /media/0.mp4 */
   videoUrl: string;
   thumbnailUrl: string;
-  // Imported videos have no tags and no category
+  /** Imported videos have no tags and no category */
   tags: string[];
   category: VideoCategory | null;
   ageRestricted: boolean;
-  // Username of the user who uploaded it, the only one who can edit it (US-07); null for imported videos
+  /** Username of the user who uploaded it, the only one who can edit it (US-07); null for imported videos */
   uploader: string | null;
   comments: VideoComment[];
 };
@@ -92,6 +96,7 @@ export async function fetchVideos(page: number, size: number, query = ''): Promi
   return response.data;
 }
 
+/** Detail of a video with its comments (`GET /api/videos/{id}`). */
 export async function fetchVideo(id: number): Promise<VideoDetail> {
   const response = await axios.get<VideoDetail>(`${getEnv().API_BASE_URL}/videos/${id}`);
   return response.data;
@@ -120,7 +125,7 @@ export async function uploadVideo(
   return response.data;
 }
 
-// Same limit as CreateCommentRequest in the backend
+/** Same limit as CreateCommentRequest in the backend */
 export const MAX_COMMENT_LENGTH = 1000;
 
 /**

@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Settings page
+/** Settings page */
 export const settings = defineMessages(
   {
     title: 'Settings',

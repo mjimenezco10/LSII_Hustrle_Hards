@@ -1,11 +1,13 @@
 import axios from 'axios';
 import { LANGUAGES, type Language } from '../settings/settings';
 
-// Kept in localStorage, like the theme. The inline script of index.html reads the same key
+/** Kept in localStorage, like the theme. The inline script of index.html reads the same key */
 export const LANGUAGE_STORAGE_KEY = 'protube.language';
 
+/** Language used when neither the user nor the browser asks for a supported one. */
 export const DEFAULT_LANGUAGE: Language = 'en';
 
+/** Whether a value is one of the supported languages. */
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((language) => language.value === value);
 }
@@ -34,6 +36,7 @@ export function loadLanguagePreference(): Language {
   }
 }
 
+/** Remembers the chosen language in `localStorage`. */
 export function saveLanguagePreference(language: Language): void {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);

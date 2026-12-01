@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// US-03: profile page of a user or channel and the form to edit your own profile
+/** US-03: profile page of a user or channel and the form to edit your own profile */
 export const profile = defineMessages(
   {
     loading: 'Loading profile...',

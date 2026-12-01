@@ -2,7 +2,7 @@ import { useTranslation } from '../i18n/i18nContext';
 import { MAX_SCORE } from '../ratings/ratingsApi';
 
 type Props = {
-  // null while the video has no ratings
+  /** null while the video has no ratings */
   average: number | null;
   count: number;
 };

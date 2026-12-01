@@ -3,39 +3,48 @@ import { translate } from '../i18n/translate';
 import type { Language } from '../settings/settings';
 import { getEnv } from '../utils/Env';
 
+/** User returned by the backend. */
 export type User = {
   id: number;
   username: string;
   email: string;
-  // false for accounts created with Google that have not set a password yet. Missing in sessions saved before
-  // these fields existed: treated as true until GET /auth/me refreshes the user
+  /**
+   * false for accounts created with Google that have not set a password yet. Missing in sessions saved before these
+   * fields existed: treated as true until GET /auth/me refreshes the user
+   */
   hasPassword?: boolean;
-  // Whether the account can log in with Google
+  /** Whether the account can log in with Google */
   googleLinked?: boolean;
 };
 
+/** Session returned by login, register and every account change: tokens and user. */
 export type AuthResponse = {
-  // Short-lived access token, sent with every request
+  /** Short-lived access token, sent with every request */
   token: string;
-  // Long-lived token that renews the session through POST /auth/refresh. Missing in sessions saved before it
-  // existed: those end when their access token expires
+  /**
+   * Long-lived token that renews the session through POST /auth/refresh. Missing in sessions saved before it existed:
+   * those end when their access token expires
+   */
   refreshToken?: string;
   user: User;
 };
 
+/** Error of the API: a general message and the message of each invalid field. */
 export type ApiError = {
   message: string;
-  // Form field name -> error message, as returned by the backend
+  /** Form field name -> error message, as returned by the backend */
   fieldErrors: Record<string, string>;
 };
 
 const authUrl = () => `${getEnv().API_BASE_URL}/auth`;
 
+/** Creates an account and logs in (`POST /api/auth/register`). */
 export async function register(username: string, email: string, password: string): Promise<AuthResponse> {
   const response = await axios.post<AuthResponse>(`${authUrl()}/register`, { username, email, password });
   return response.data;
 }
 
+/** Logs in with username and password (`POST /api/auth/login`). */
 export async function login(username: string, password: string): Promise<AuthResponse> {
   const response = await axios.post<AuthResponse>(`${authUrl()}/login`, { username, password });
   return response.data;
@@ -65,6 +74,7 @@ export async function fetchGoogleClientId(): Promise<string> {
   return response.data?.clientId ?? '';
 }
 
+/** Reads the user of a token (`GET /api/auth/me`). */
 export async function fetchCurrentUser(token: string): Promise<User> {
   const response = await axios.get<User>(`${authUrl()}/me`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -72,6 +82,7 @@ export async function fetchCurrentUser(token: string): Promise<User> {
   return response.data;
 }
 
+/** Whether a request failed with 401, i.e. the token is missing, expired or rejected. */
 export function isUnauthorized(error: unknown): boolean {
   return (error as AxiosError).response?.status === 401;
 }

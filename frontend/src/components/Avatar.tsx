@@ -5,9 +5,9 @@ import { toMediaUrl } from '../videos/videosApi';
 type Props = {
   name: string;
   size?: 'sm' | 'md' | 'lg';
-  // US-03: path under /media of the avatar the user uploaded; without it the initial is shown
+  /** US-03: path under /media of the avatar the user uploaded; without it the initial is shown */
   avatarUrl?: string | null;
-  // Text alternative for the image; empty (decorative) when the name is already shown next to it
+  /** Text alternative for the image; empty (decorative) when the name is already shown next to it */
   alt?: string;
 };
 

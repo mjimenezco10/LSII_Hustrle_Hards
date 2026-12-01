@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Comments of a video (US-09) with their replies and likes (US-10)
+/** Comments of a video (US-09) with their replies and likes (US-10) */
 export const comments = defineMessages(
   {
     title: 'Comments',

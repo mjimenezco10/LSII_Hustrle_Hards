@@ -1,20 +1,26 @@
 import { createContext, useContext } from 'react';
 import type { AuthResponse, User } from './authApi';
 
+/** Value of `AuthContext`: the logged-in user (null for visitors) and the session actions. */
 export type AuthContextValue = {
-  // null when nobody is logged in
+  /** null when nobody is logged in */
   user: User | null;
+  /** Logs in with username and password and keeps the session. */
   login: (username: string, password: string) => Promise<void>;
+  /** Creates an account, logs in and keeps the session. */
   register: (username: string, email: string, password: string) => Promise<void>;
-  // credential: the Google ID token returned by the "Sign in with Google" button
+  /** credential: the Google ID token returned by the "Sign in with Google" button */
   loginWithGoogle: (credential: string) => Promise<void>;
+  /** Forgets the session. */
   logout: () => void;
-  // Replaces the session with the one returned by a change in the account settings (new token and user)
+  /** Replaces the session with the one returned by a change in the account settings (new token and user) */
   updateSession: (session: AuthResponse) => void;
 };
 
+/** Context with the session; read it with {@link useAuth}. */
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Session of the app: the user and the login, register and logout actions. Must be used inside `AuthProvider`. */
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) {

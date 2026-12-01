@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Video categories: same keys as the VideoCategory enum of the backend
+/** Video categories: same keys as the VideoCategory enum of the backend */
 export const categories = defineMessages(
   {
     FILM_AND_ANIMATION: 'Film & Animation',

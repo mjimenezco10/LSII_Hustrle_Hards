@@ -34,6 +34,7 @@ export const MESSAGES = {
 
 type Groups = typeof MESSAGES;
 
+/** Key of any message, as `group.key` (e.g. `video.share`); checked by TypeScript. */
 export type MessageKey = {
   [G in keyof Groups]: `${G & string}.${keyof Groups[G]['en'] & string}`;
 }[keyof Groups];

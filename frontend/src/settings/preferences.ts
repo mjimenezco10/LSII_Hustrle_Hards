@@ -4,21 +4,22 @@ import { PLAYBACK_SPEEDS, TEXT_SIZES, type TextSize } from './settings';
  * Preferences of the settings page that are applied and saved on this device, like the theme.
  */
 export type Preferences = {
-  // Size of every text of the app: theme.css scales the root font size with `data-text-size`
+  /** Size of every text of the app: theme.css scales the root font size with `data-text-size` */
   textSize: TextSize;
-  // Whether the video player starts playing as soon as a video opens
+  /** Whether the video player starts playing as soon as a video opens */
   autoplay: boolean;
-  // Speed the video player starts at (1 = normal)
+  /** Speed the video player starts at (1 = normal) */
   playbackSpeed: number;
 };
 
+/** Preferences of a user who has not changed any. */
 export const DEFAULT_PREFERENCES: Preferences = {
   textSize: 'medium',
   autoplay: true,
   playbackSpeed: 1,
 };
 
-// Kept in localStorage like the theme. The inline script of index.html reads the same key for the text size
+/** Kept in localStorage like the theme. The inline script of index.html reads the same key for the text size */
 export const PREFERENCES_STORAGE_KEY = 'protube.preferences';
 
 const isTextSize = (value: unknown): value is TextSize => TEXT_SIZES.some((size) => size.value === value);
@@ -41,6 +42,7 @@ export function loadPreferences(): Preferences {
   };
 }
 
+/** Remembers the preferences in `localStorage`. */
 export function savePreferences(preferences: Preferences): void {
   try {
     localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));

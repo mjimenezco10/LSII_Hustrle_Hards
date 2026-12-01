@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// US-12 favourites and US-13 subscriptions pages: lists of videos of the logged-in user
+/** US-12 favourites and US-13 subscriptions pages: lists of videos of the logged-in user */
 export const library = defineMessages(
   {
     favouritesTitle: 'Favourites',

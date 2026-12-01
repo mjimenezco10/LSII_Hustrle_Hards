@@ -1,8 +1,9 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from '../i18n/i18nContext';
 
-// Same limits as UploadVideoRequest in the backend
+/** Same limits as UploadVideoRequest in the backend */
 export const MAX_TAGS = 15;
+/** Maximum length of one tag. */
 export const MAX_TAG_LENGTH = 30;
 
 type Props = {

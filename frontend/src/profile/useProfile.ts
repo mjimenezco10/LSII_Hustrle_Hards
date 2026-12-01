@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { VideoSummary } from '../videos/videosApi';
 import { fetchProfile, fetchProfileVideos, type Profile } from './profileApi';
 
+/** Videos of a profile loaded per page. */
 export const PROFILE_PAGE_SIZE = 12;
 
 type Status = 'loading' | 'success' | 'error' | 'notFound';

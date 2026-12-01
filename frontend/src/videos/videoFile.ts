@@ -1,17 +1,21 @@
 import { translate } from '../i18n/translate';
 import type { Language } from '../settings/settings';
 
-// Formats every browser can play, same list as VideoUploadService in the backend
+/** Formats every browser can play, same list as VideoUploadService in the backend */
 export const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm'];
+/** Image types accepted as thumbnail. */
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Maximum size of a video file (100 MB). */
 export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+/** Maximum size of a thumbnail image (2 MB). */
 export const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;
 
+/** Data read in the browser from a video file before uploading it. */
 export type VideoFileInfo = {
   durationSeconds: number;
   width: number | null;
   height: number | null;
-  // Frames taken at 25%, 50% and 75% of the video, offered as thumbnails; empty if the browser cannot draw them
+  /** Frames taken at 25%, 50% and 75% of the video, offered as thumbnails; empty if the browser cannot draw them */
   frames: Blob[];
 };
 
@@ -24,6 +28,10 @@ export function checkVideoFile(file: File, language: Language = 'en'): string | 
   return null;
 }
 
+/**
+ * Checks the type and size of a thumbnail image. Returns the error message in the given language, or null if it is
+ * valid.
+ */
 export function checkThumbnailFile(file: File, language: Language = 'en'): string | null {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return translate(language, 'upload.invalidImageType');
   if (file.size > MAX_THUMBNAIL_BYTES) return translate(language, 'upload.thumbnailTooLarge');

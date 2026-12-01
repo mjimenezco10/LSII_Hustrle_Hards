@@ -1,7 +1,7 @@
 import { translate } from '../i18n/translate';
 import type { Language } from '../settings/settings';
 
-// Same values as the VideoCategory enum of the backend. Their labels live in src/i18n/messages/categories.ts
+/** Same values as the VideoCategory enum of the backend. Their labels live in src/i18n/messages/categories.ts */
 export const VIDEO_CATEGORIES = [
   'FILM_AND_ANIMATION',
   'AUTOS_AND_VEHICLES',
@@ -20,6 +20,7 @@ export const VIDEO_CATEGORIES = [
   'NONPROFITS_AND_ACTIVISM',
 ] as const;
 
+/** Category of a video. */
 export type VideoCategory = (typeof VIDEO_CATEGORIES)[number];
 
 /**

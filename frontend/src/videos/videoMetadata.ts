@@ -2,19 +2,22 @@ import { translate } from '../i18n/translate';
 import type { Language } from '../settings/settings';
 import type { VideoCategory } from './categories';
 
-// Same limits as UploadVideoRequest and UpdateVideoRequest in the backend
+/** Same limits as UploadVideoRequest and UpdateVideoRequest in the backend */
 export const MAX_TITLE = 100;
+/** Maximum length of the description of a video. */
 export const MAX_DESCRIPTION = 5000;
 
+/** Values of the metadata form of a video (upload and edit). */
 export type VideoMetadataValues = {
   title: string;
   description: string;
   tags: string[];
-  // '' while no category is chosen
+  /** '' while no category is chosen */
   category: VideoCategory | '';
   ageRestricted: boolean;
 };
 
+/** Error message of each invalid field, by field name. */
 export type FieldErrors = Record<string, string>;
 
 /**
