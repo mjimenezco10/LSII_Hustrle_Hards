@@ -17,6 +17,7 @@ const results = (...titles: string[]): Page<VideoSummary> => ({
     publishedAt: '2023-11-14T22:13:20Z',
     thumbnailUrl: `/media/${index + 1}.webp`,
     videoUrl: `/media/${index + 1}.mp4`,
+    ageRestricted: false,
   })),
   page: 0,
   size: 5,

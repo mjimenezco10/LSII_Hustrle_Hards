@@ -90,7 +90,7 @@ describe('ProfilePage', () => {
     localStorage.clear();
     mockedFetchProfile.mockResolvedValue(aliceProfile);
     mockedFetchVideos.mockResolvedValue(page([video(1)]));
-    mockedFetchSubscription.mockResolvedValue({ channel: 'alice', subscriberCount: 3, subscribed: false });
+    mockedFetchSubscription.mockResolvedValue({ channel: 'alice', subscribers: 3, subscribed: false });
   });
 
   it('shows the public profile and the videos of another user, without edit controls', async () => {

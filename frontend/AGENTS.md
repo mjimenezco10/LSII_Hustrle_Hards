@@ -33,7 +33,8 @@ Applies to everything under `frontend/`. Root rules: [../AGENTS.md](../AGENTS.md
 - One `describe` per component, one behaviour per test; cover loading, success, empty and error states. No
   `console.log` left in tests.
 - Coverage thresholds live in `jest.config.ts`; CI runs `npm run test -- --coverage`.
-- Run `npm run test`, `npm run lint` and `npm run build` before pushing; fix with `npm run lint-fix` and
+- Run `npm run test`, `npm run lint` and `npm run build` before pushing (the build also type-checks the tests: Jest
+  does not, it only strips the types); fix with `npm run lint-fix` and
   `npm run format`.
 - E2E tests (NFR-02) live in [`../e2e/`](../e2e/AGENTS.md) (Playwright). A new or changed page or flow also adds or
   updates its E2E test there. They find elements by role and label, so keep accessible names stable or update the

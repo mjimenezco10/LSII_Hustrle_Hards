@@ -14,6 +14,7 @@ const renderLayout = (user: AuthContextValue['user'], path = '/') => {
     register: jest.fn(),
     loginWithGoogle: jest.fn(),
     logout: jest.fn(),
+    updateSession: jest.fn(),
   };
   render(
     <ThemeProvider>
@@ -33,7 +34,7 @@ const renderLayout = (user: AuthContextValue['user'], path = '/') => {
   );
 };
 
-const alice = { username: 'alice', email: 'alice@protube.test' };
+const alice = { id: 1, username: 'alice', email: 'alice@protube.test' };
 
 describe('Layout', () => {
   beforeEach(() => localStorage.clear());
