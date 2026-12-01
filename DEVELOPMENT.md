@@ -126,6 +126,8 @@ mvn spring-boot:run
 * API documentation: **Swagger UI** at http://localhost:8080/swagger-ui.html and the OpenAPI description at
   http://localhost:8080/v3/api-docs (springdoc, only the `/api/**` endpoints). To try the endpoints that need a user,
   log in with `POST /api/auth/login`, click **Authorize** and paste the token. Both are public, also in `prod`.
+  Every endpoint has an `@Operation` (summary and description) and one `@ApiResponse` per status it answers; a new
+  endpoint adds them too (`OpenApiDocumentationTest` fails for an operation without a summary).
 
 ### Frontend
 

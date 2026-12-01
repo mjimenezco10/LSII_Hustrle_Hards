@@ -1,5 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tecnocampus.LS2.protube_back.controller.dto.CommentLikeResponse;
 import com.tecnocampus.LS2.protube_back.controller.dto.CommentResponse;
@@ -63,6 +65,10 @@ public class VideosController {
      * US-04: public, paginated video list. US-08: with a non-blank {@code q}, only the matching videos, most relevant
      * first. Invalid {@code q}, {@code page} or {@code size} answer 400 (see ApiExceptionHandler).
      */
+    @Operation(summary = "List or search videos",
+            description = "Paginated video list. With a non-blank `q`, only the matching videos, most relevant first.")
+    @ApiResponse(responseCode = "200", description = "Page of videos")
+    @ApiResponse(responseCode = "400", description = "Invalid q, page or size")
     @GetMapping
     public ResponseEntity<PageResponse<VideoSummaryResponse>> getVideos(
             @RequestParam(required = false)
@@ -79,6 +85,11 @@ public class VideosController {
      * US-05: public detail of one video with its comments. Answers 404 if the id does not exist.
      * US-10: if a valid token is sent, the comments the user likes have {@code likedByMe} set.
      */
+    @Operation(summary = "Get a video",
+            description = "Detail of a video with its comments. With a valid token, the comments the user likes have"
+                    + " `likedByMe` set.")
+    @ApiResponse(responseCode = "200", description = "Video detail")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @GetMapping("/{id}")
     public ResponseEntity<VideoDetailResponse> getVideo(@PathVariable Long id, Authentication authentication) {
         // Null for anonymous visitors
@@ -90,6 +101,12 @@ public class VideosController {
      * US-07: edits the metadata of a video owned by the logged-in user. Answers 200 with the updated video, 400 for
      * invalid data, 401 without a valid token, 403 if the video belongs to someone else and 404 if it does not exist.
      */
+    @Operation(summary = "Edit a video", description = "Edits the metadata of a video of the logged-in user.")
+    @ApiResponse(responseCode = "200", description = "Updated video")
+    @ApiResponse(responseCode = "400", description = "Invalid data")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "The video belongs to someone else")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @PutMapping("/{id}")
     public ResponseEntity<VideoDetailResponse> updateVideo(@PathVariable Long id,
                                                            @Valid @RequestBody UpdateVideoRequest request,
@@ -102,6 +119,12 @@ public class VideosController {
      * {@code video} and {@code thumbnail}. Answers 201 with the new video, 400 for invalid data or files, 401 without
      * a valid token and 413 if the files are too big.
      */
+    @Operation(summary = "Upload a video",
+            description = "Multipart request with the parts `metadata` (JSON), `video` and `thumbnail`.")
+    @ApiResponse(responseCode = "201", description = "The new video")
+    @ApiResponse(responseCode = "400", description = "Invalid data or files")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "413", description = "The files are too big")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VideoDetailResponse> uploadVideo(@Valid @RequestPart("metadata") UploadVideoRequest metadata,
                                                            @RequestPart("video") MultipartFile video,
@@ -115,6 +138,11 @@ public class VideosController {
      * US-09: comments on a video as the logged-in user. Answers 201 with the new comment, 400 for a blank or too long
      * text, 401 without a valid token and 404 if the video does not exist.
      */
+    @Operation(summary = "Comment on a video", description = "Adds a comment as the logged-in user.")
+    @ApiResponse(responseCode = "201", description = "The new comment")
+    @ApiResponse(responseCode = "400", description = "Blank or too long text")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @PostMapping("/{id}/comments")
     public ResponseEntity<CommentResponse> addComment(@PathVariable Long id,
                                                       @Valid @RequestBody CreateCommentRequest request,
@@ -128,6 +156,11 @@ public class VideosController {
      * Video ratings: public average and number of ratings of a video, plus the score of the logged-in user when the
      * request has a valid token. Answers 404 if the video does not exist.
      */
+    @Operation(summary = "Get the rating of a video",
+            description = "Average and number of ratings, plus the score of the user when the request has a valid "
+                    + "token.")
+    @ApiResponse(responseCode = "200", description = "Rating")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @GetMapping("/{id}/rating")
     public ResponseEntity<VideoRatingResponse> getRating(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(ratingService.getRating(id, authentication == null ? null : authentication.getName()));
@@ -139,6 +172,14 @@ public class VideosController {
      * non-whole score, 401 without a valid token, 404 if the video does not exist and 409 if the same user rated the
      * same video at the same time from somewhere else.
      */
+    @Operation(summary = "Rate a video",
+            description = "Rates the video from 1 to 5 stars, or changes the previous rating of the user.")
+    @ApiResponse(responseCode = "200", description = "Rating with the new average")
+    @ApiResponse(responseCode = "400", description = "Missing, out of range or non-whole score")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
+    @ApiResponse(responseCode = "409",
+            description = "The same user rated the video at the same time from somewhere else")
     @PutMapping("/{id}/rating")
     public ResponseEntity<VideoRatingResponse> rateVideo(@PathVariable Long id,
                                                          @Valid @RequestBody RateVideoRequest request,
@@ -151,6 +192,10 @@ public class VideosController {
      * counts as an anonymous view, a logged-in one as an authenticated view. Answers 204, or 404 if the video does not
      * exist. GET /api/videos/{id} does not count views because the edit page also reads the video with it.
      */
+    @Operation(summary = "Count a view",
+            description = "Sent by the detail page when it opens. Without a token it counts as an anonymous view.")
+    @ApiResponse(responseCode = "204", description = "View counted")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @PostMapping("/{id}/views")
     public ResponseEntity<Void> recordView(@PathVariable Long id, Authentication authentication) {
         analyticsService.recordView(id, authentication == null ? null : authentication.getName());
@@ -161,6 +206,12 @@ public class VideosController {
      * US-10: replies to a comment of the video as the logged-in user. Answers 201 with the new reply, 400 for a blank
      * or too long text, 401 without a valid token and 404 if the video or the comment does not exist.
      */
+    @Operation(summary = "Reply to a comment",
+            description = "Adds a reply to a comment of the video as the logged-in user.")
+    @ApiResponse(responseCode = "201", description = "The new reply")
+    @ApiResponse(responseCode = "400", description = "Blank or too long text")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
     @PostMapping("/{videoId}/comments/{commentId}/replies")
     public ResponseEntity<CommentResponse> addReply(@PathVariable Long videoId, @PathVariable Long commentId,
                                                     @Valid @RequestBody CreateCommentRequest request,
@@ -174,6 +225,10 @@ public class VideosController {
      * US-10: the logged-in user likes a comment (idempotent). Answers 200 with the new count, 401 without a valid
      * token and 404 if the video or the comment does not exist.
      */
+    @Operation(summary = "Like a comment", description = "Idempotent.")
+    @ApiResponse(responseCode = "200", description = "New number of likes")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
     @PutMapping("/{videoId}/comments/{commentId}/like")
     public ResponseEntity<CommentLikeResponse> likeComment(@PathVariable Long videoId, @PathVariable Long commentId,
                                                            Authentication authentication) {
@@ -183,6 +238,10 @@ public class VideosController {
     /**
      * US-10: the logged-in user stops liking a comment (idempotent). Same answers as {@link #likeComment}.
      */
+    @Operation(summary = "Stop liking a comment", description = "Idempotent.")
+    @ApiResponse(responseCode = "200", description = "New number of likes")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
     @DeleteMapping("/{videoId}/comments/{commentId}/like")
     public ResponseEntity<CommentLikeResponse> unlikeComment(@PathVariable Long videoId, @PathVariable Long commentId,
                                                              Authentication authentication) {
