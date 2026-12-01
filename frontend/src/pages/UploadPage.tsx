@@ -276,9 +276,7 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
               <p className="text-muted small mb-2">{t('upload.thumbnailHint')}</p>
               <div className="thumbnail-options">
                 {info === null && (
-                  <p role="status" className="text-muted small mb-0">
-                    {t('upload.generatingThumbnails')}
-                  </p>
+                  <output className="d-block text-muted small mb-0">{t('upload.generatingThumbnails')}</output>
                 )}
                 {info?.frames.map((frame, index) => (
                   <ThumbnailOption
@@ -356,7 +354,7 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
         {uploading ? (
           <div className="upload-progress">
             <progress max={1} value={progress} aria-label={t('upload.progressLabel')} />
-            <span role="status">{t('upload.uploading', { percent: Math.round(progress * 100) })}</span>
+            <output>{t('upload.uploading', { percent: Math.round(progress * 100) })}</output>
           </div>
         ) : (
           submitError && (

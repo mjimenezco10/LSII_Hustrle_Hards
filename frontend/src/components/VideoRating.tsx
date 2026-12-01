@@ -51,11 +51,7 @@ const VideoRating = ({ videoId }: { videoId: number }) => {
         {t('video.ratingTitle')}
       </h2>
 
-      {status === 'loading' && (
-        <p role="status" className="text-muted mb-0">
-          {t('video.ratingLoading')}
-        </p>
-      )}
+      {status === 'loading' && <output className="d-block text-muted mb-0">{t('video.ratingLoading')}</output>}
       {status === 'error' && (
         <div role="alert" className="d-flex align-items-center gap-3">
           <span>{t('video.ratingLoadError')}</span>
@@ -81,13 +77,13 @@ const VideoRating = ({ videoId }: { videoId: number }) => {
         </div>
       )}
 
-      {feedback && (
-        <p
-          role={feedback.kind === 'error' ? 'alert' : 'status'}
-          className={`video-rating-feedback mb-0 is-${feedback.kind}`}
-        >
+      {feedback?.kind === 'error' && (
+        <p role="alert" className="video-rating-feedback mb-0 is-error">
           {feedback.message}
         </p>
+      )}
+      {feedback?.kind === 'success' && (
+        <output className="d-block video-rating-feedback mb-0 is-success">{feedback.message}</output>
       )}
     </section>
   );

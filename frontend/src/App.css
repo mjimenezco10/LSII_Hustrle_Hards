@@ -674,7 +674,19 @@
   background: rgba(0, 0, 0, 0.6);
 }
 
+.share-backdrop-close {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
 .share-dialog {
+  position: relative;
+  margin: 0;
+  color: inherit;
   width: min(100%, 520px);
   padding: 1.25rem 1.5rem 1.5rem;
   border: 1px solid var(--pt-border);

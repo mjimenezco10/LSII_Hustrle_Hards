@@ -60,11 +60,7 @@ const EditVideo = ({ id, username }: { id: number; username: string }) => {
     );
   }
   if (status === 'loading' || !video) {
-    return (
-      <p role="status" className="text-muted">
-        {t('upload.loadingVideo')}
-      </p>
-    );
+    return <output className="d-block text-muted mb-3">{t('upload.loadingVideo')}</output>;
   }
   if (video.uploader !== username) {
     return (

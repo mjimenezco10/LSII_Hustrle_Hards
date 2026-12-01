@@ -35,7 +35,7 @@ describe('ShareDialog', () => {
     await user.click(screen.getByRole('dialog'));
     expect(onClose).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    await user.click(container.querySelector('.share-backdrop') as HTMLElement);
+    await user.click(container.querySelector('.share-backdrop-close') as HTMLElement);
 
     expect(onClose).toHaveBeenCalledTimes(2);
   });
