@@ -1,5 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tecnocampus.LS2.protube_back.controller.dto.FavouriteResponse;
 import com.tecnocampus.LS2.protube_back.controller.dto.PageResponse;
@@ -34,6 +36,10 @@ public class FavouritesController {
     /**
      * Paginated favourite videos, last saved first. Invalid {@code page} or {@code size} answer 400.
      */
+    @Operation(summary = "List my favourites", description = "Paginated favourite videos, last saved first.")
+    @ApiResponse(responseCode = "200", description = "Page of favourite videos")
+    @ApiResponse(responseCode = "400", description = "Invalid page or size")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
     @GetMapping
     public ResponseEntity<PageResponse<VideoSummaryResponse>> getFavourites(
             @RequestParam(defaultValue = "0")
@@ -48,6 +54,10 @@ public class FavouritesController {
     /**
      * Whether the video is a favourite. Answers 404 if the video does not exist.
      */
+    @Operation(summary = "Is it a favourite?", description = "Whether the video is a favourite of the logged-in user.")
+    @ApiResponse(responseCode = "200", description = "Favourite state")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @GetMapping("/{videoId}")
     public ResponseEntity<FavouriteResponse> getFavourite(@PathVariable Long videoId, Authentication authentication) {
         return ResponseEntity.ok(favouriteService.isFavourite(authentication.getName(), videoId));
@@ -56,6 +66,10 @@ public class FavouritesController {
     /**
      * Saves the video as favourite (idempotent). Answers 404 if the video does not exist.
      */
+    @Operation(summary = "Add a favourite", description = "Saves the video as favourite (idempotent).")
+    @ApiResponse(responseCode = "200", description = "Favourite state")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @PutMapping("/{videoId}")
     public ResponseEntity<FavouriteResponse> addFavourite(@PathVariable Long videoId, Authentication authentication) {
         return ResponseEntity.ok(favouriteService.addFavourite(authentication.getName(), videoId));
@@ -64,6 +78,10 @@ public class FavouritesController {
     /**
      * Removes the video from the favourites (idempotent). Answers 404 if the video does not exist.
      */
+    @Operation(summary = "Remove a favourite", description = "Removes the video from the favourites (idempotent).")
+    @ApiResponse(responseCode = "200", description = "Favourite state")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
     @DeleteMapping("/{videoId}")
     public ResponseEntity<FavouriteResponse> removeFavourite(@PathVariable Long videoId,
                                                              Authentication authentication) {

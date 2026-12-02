@@ -1,5 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tecnocampus.LS2.protube_back.controller.dto.PageResponse;
 import com.tecnocampus.LS2.protube_back.controller.dto.ProfileResponse;
@@ -32,6 +34,9 @@ public class ProfilesController {
     /**
      * Public profile of a user or of a channel of the video store. Answers 404 if neither exists.
      */
+    @Operation(summary = "Get a profile", description = "Public profile of a user or of a channel of the video store.")
+    @ApiResponse(responseCode = "200", description = "Profile")
+    @ApiResponse(responseCode = "404", description = "Neither a user nor a channel has this name")
     @GetMapping("/{name}")
     public ResponseEntity<ProfileResponse> getProfile(@PathVariable String name) {
         return ResponseEntity.ok(profileService.getProfile(name));
@@ -41,6 +46,10 @@ public class ProfilesController {
      * Paginated videos of the profile, newest first. 404 if the profile does not exist, 400 for an invalid
      * {@code page} or {@code size}.
      */
+    @Operation(summary = "List the videos of a profile", description = "Paginated videos of the profile, newest first.")
+    @ApiResponse(responseCode = "200", description = "Page of videos")
+    @ApiResponse(responseCode = "400", description = "Invalid page or size")
+    @ApiResponse(responseCode = "404", description = "The profile does not exist")
     @GetMapping("/{name}/videos")
     public ResponseEntity<PageResponse<VideoSummaryResponse>> getProfileVideos(
             @PathVariable String name,
