@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,6 +39,8 @@ public class OpenApiConfig {
                                 + "analytics and accounts. Log in with POST /api/auth/login and paste the token "
                                 + "in \"Authorize\" to call the endpoints that need a user.")
                         .version("v1"))
+                // Relative: "Try it out" calls the host the page was opened from (also behind nginx or a tunnel)
+                .addServersItem(new Server().url("/"))
                 .components(new Components().addSecuritySchemes(BEARER_SCHEME, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")
