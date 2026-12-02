@@ -20,10 +20,11 @@
   margin-bottom: 1rem;
 }
 
+/* Phones and tablets: the sections wrap onto a second line instead of hiding off screen */
 .settings-nav nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  overflow-x: auto;
 }
 
 .settings-nav a {
@@ -36,7 +37,7 @@
 }
 
 .settings-nav a:hover {
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
   background: rgba(var(--pt-primary-rgb), 0.08);
 }
 
@@ -58,7 +59,9 @@
 }
 
 .settings-notice strong {
+  flex-shrink: 0;
   padding: 0.1rem 0.55rem;
+  white-space: nowrap;
   border-radius: 999px;
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -159,7 +162,7 @@
 }
 
 .settings-segmented label.active {
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
   background: var(--pt-surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
@@ -173,6 +176,45 @@
   position: absolute;
   opacity: 0;
   pointer-events: none;
+}
+
+.settings-row-text small.settings-success {
+  color: var(--pt-success);
+}
+
+.settings-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 320px;
+}
+
+.settings-account-form .form-label {
+  margin-bottom: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.settings-account-form .form-control {
+  border-color: var(--pt-border);
+  border-radius: var(--pt-radius-md);
+}
+
+.settings-danger-text {
+  font-size: 0.8rem;
+  color: var(--pt-danger);
+}
+
+.settings-account-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.settings-account-actions .btn-light {
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-pill);
 }
 
 .settings-actions {
@@ -204,6 +246,13 @@
 .settings-save:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (max-width: 575.98px) {
+  /* The badge goes on its own line above the text */
+  .settings-notice {
+    flex-wrap: wrap;
+  }
 }
 
 @media (min-width: 992px) {

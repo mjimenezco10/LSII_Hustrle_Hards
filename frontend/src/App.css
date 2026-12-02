@@ -45,6 +45,18 @@
   font-weight: 600;
 }
 
+/* US-03: the author links to its profile */
+.video-author a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.video-author a:hover,
+.video-author a:focus-visible {
+  color: var(--pt-primary-text);
+  text-decoration: underline;
+}
+
 .video-facts {
   color: var(--pt-text-secondary);
   font-size: 0.875rem;
@@ -78,6 +90,18 @@
   font-size: 0.9rem;
 }
 
+/* US-03: profile header */
+.avatar-lg {
+  width: 112px;
+  height: 112px;
+  font-size: 2.75rem;
+}
+
+.avatar-image {
+  object-fit: cover;
+  background: var(--pt-surface);
+}
+
 /* Description card */
 .description-card {
   position: relative;
@@ -93,7 +117,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
 }
 
 /* Keep the line breaks of descriptions and comments */
@@ -113,7 +137,7 @@
 /* Two classes so it wins over Bootstrap's .btn-link, which is loaded after this file */
 .btn.expandable-toggle {
   font-weight: 600;
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
   text-decoration: none;
 }
 
@@ -146,6 +170,36 @@
   border-radius: var(--pt-radius-lg);
   color: var(--pt-text-secondary);
   text-align: center;
+}
+
+/* US-09: form to add a comment, or the login prompt for visitors */
+.comment-form,
+.comment-login-prompt {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--pt-radius-lg);
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-border);
+}
+
+.comment-login-prompt {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--pt-text-secondary);
+}
+
+.comment-form textarea {
+  resize: vertical;
+}
+
+.comment-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .comment {
@@ -182,15 +236,76 @@
   font-size: 0.8rem;
 }
 
-.comment-likes {
+/* US-10: like and reply buttons under each comment */
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.comment-like,
+.comment-reply-button {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.15rem 0.6rem;
+  border: 1px solid transparent;
   border-radius: var(--pt-radius-pill);
   background: var(--pt-bg-body);
   color: var(--pt-text-secondary);
   font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.comment-like:hover:not(:disabled),
+.comment-reply-button:hover {
+  color: var(--pt-text-primary);
+  border-color: var(--pt-border);
+}
+
+.comment-like:focus-visible,
+.comment-reply-button:focus-visible {
+  outline: none;
+  box-shadow: var(--pt-focus-ring);
+}
+
+.comment-like.is-liked {
+  color: var(--pt-primary-text);
+  border-color: var(--pt-primary);
+}
+
+.comment-like:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* US-10: replies, nested under their comment without a card of their own */
+.comment-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--pt-border);
+}
+
+.comment.is-reply {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.comment.is-reply:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.comment-form.is-reply {
+  margin-bottom: 0;
+  padding: 0;
+  border: none;
+  background: none;
 }
 
 .min-w-0 {
@@ -299,7 +414,7 @@
 
 .video-card:hover .video-card-title a,
 .video-card-title a:focus-visible {
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
 }
 
 /* The stretched link covers the whole card: draw its focus ring around the thumbnail */
@@ -356,4 +471,382 @@
   .video-card-skeleton .skeleton-line {
     animation: none;
   }
+}
+
+/* ===== Tags, hashtags and sharing (US-06) ===== */
+
+.tag-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-md);
+  background: var(--pt-surface);
+}
+
+.tag-input:focus-within {
+  border-color: var(--pt-primary);
+  box-shadow: var(--pt-focus-ring);
+}
+
+.tag-input.is-invalid {
+  border-color: var(--pt-danger);
+}
+
+.tag-input input {
+  flex: 1;
+  min-width: 10rem;
+  padding: 0.25rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--pt-text-primary);
+}
+
+.tag-chip,
+.hashtag-chip,
+.video-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--pt-radius-pill);
+  background: var(--pt-bg-body);
+  color: var(--pt-text-primary);
+  font-size: 0.8rem;
+}
+
+.tag-chip button {
+  padding: 0 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--pt-text-secondary);
+  line-height: 1;
+}
+
+.tag-chip button:hover {
+  color: var(--pt-primary-text);
+}
+
+.hashtag-chip {
+  color: var(--pt-info);
+}
+
+.hashtag-link,
+.video-hashtags a {
+  color: var(--pt-info);
+  text-decoration: none;
+}
+
+.hashtag-link:hover,
+.video-hashtags a:hover {
+  text-decoration: underline;
+}
+
+.video-hashtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 -1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.video-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-tag {
+  color: var(--pt-text-secondary);
+  text-decoration: none;
+}
+
+.video-tag:hover {
+  color: var(--pt-text-primary);
+}
+
+/* Title row: channel on the left, actions on the right */
+.video-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.video-meta-row .video-meta {
+  margin-bottom: 0;
+}
+
+.video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-pill);
+  background: var(--pt-surface);
+  color: var(--pt-text-primary);
+  font-weight: 600;
+}
+
+.pill-btn:hover {
+  background: var(--pt-border);
+}
+
+.video-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.age-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--pt-radius-sm);
+  background: var(--pt-warning);
+  color: #000;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.video-card-age {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+/* Age-restricted video: the gate covers the player until the viewer confirms */
+.age-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  padding: 2rem;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)),
+    var(--age-gate-image, none) center / cover;
+  color: #fff;
+  text-align: center;
+}
+
+.age-gate h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.age-gate p {
+  max-width: 32rem;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Share dialog */
+.share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.share-backdrop-close {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.share-dialog {
+  position: relative;
+  margin: 0;
+  color: inherit;
+  width: min(100%, 520px);
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-lg);
+  background: var(--pt-surface);
+  box-shadow: var(--pt-shadow);
+  text-align: left;
+}
+
+.share-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.share-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.share-header .pt-icon-btn {
+  font-size: 1.5rem;
+}
+
+.share-networks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.share-networks a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--pt-text-primary);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.share-network-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--pt-bg-body);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+  transition: transform 0.15s ease;
+}
+
+.share-networks a:hover .share-network-icon {
+  transform: translateY(-2px);
+}
+
+.share-network-icon.is-whatsapp {
+  background: var(--pt-share-whatsapp);
+}
+
+.share-network-icon.is-x {
+  background: #000;
+}
+
+.share-network-icon.is-facebook {
+  background: var(--pt-share-facebook);
+}
+
+.share-network-icon.is-reddit {
+  background: var(--pt-share-reddit);
+}
+
+.share-network-icon.is-email {
+  background: var(--pt-border);
+}
+
+.share-link {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-network-icon {
+    transition: none;
+  }
+}
+
+/* ===== Favourites (US-12) ===== */
+
+.favourite-btn.is-favourite {
+  color: var(--pt-primary-text);
+  border-color: var(--pt-primary);
+}
+
+.favourite-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.favourites-empty {
+  padding: 2rem 1.5rem;
+  border: 1px dashed var(--pt-border);
+  border-radius: var(--pt-radius-lg);
+  color: var(--pt-text-secondary);
+  text-align: center;
+}
+
+/* ===== Subscriptions (US-13) ===== */
+
+.subscribe-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-left: 0.5rem;
+}
+
+.subscriber-count {
+  color: var(--pt-text-secondary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.subscribe-btn {
+  font-weight: 600;
+}
+
+.subscribe-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.channel-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-lg);
+}
+
+.channel-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.channel-item .subscribe-box {
+  margin-left: auto;
 }

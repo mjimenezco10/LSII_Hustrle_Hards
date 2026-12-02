@@ -30,11 +30,12 @@
 }
 
 .pt-brand-accent {
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
 }
 
 .pt-login-btn {
   padding: 0.5rem 1.25rem;
+  white-space: nowrap;
   border: 0;
   border-radius: var(--pt-radius-pill);
   font-weight: 600;
@@ -120,8 +121,43 @@
   background: rgba(var(--pt-primary-rgb), 0.08);
 }
 
+/* Dark mode switch: the menu opens under its button */
+.pt-theme {
+  position: relative;
+}
+
+.pt-theme-menu {
+  min-width: 160px;
+}
+
+.pt-theme-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pt-theme-option[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--pt-primary-text);
+}
+
+/* i18n: globe and the current language code (EN, ES, CA) */
+.pt-language-btn {
+  width: auto;
+  gap: 0.3rem;
+  padding: 0 0.6rem;
+  border-radius: var(--pt-radius-pill);
+}
+
+.pt-language-code {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 .pt-nav-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.75rem;
 }
@@ -143,6 +179,75 @@
 
 .pt-icon-btn:hover,
 .pt-icon-btn:focus-visible {
-  color: var(--pt-primary);
+  color: var(--pt-primary-text);
   background: rgba(var(--pt-primary-rgb), 0.08);
+}
+
+/* "Create" opens the upload page (US-06) */
+.pt-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 1rem 0.45rem 0.75rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-pill);
+  font-weight: 600;
+  color: var(--pt-text-primary);
+  background: var(--pt-surface);
+  transition: background 0.15s ease;
+}
+
+.pt-create-btn:hover {
+  background: var(--pt-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-create-btn {
+    transition: none;
+  }
+}
+
+/* Phones: tighter navbar so the theme switch, settings and user menu fit next to the brand */
+@media (max-width: 575.98px) {
+  .pt-navbar {
+    padding: 0 1rem;
+  }
+
+  .pt-nav-actions {
+    gap: 0.25rem;
+  }
+
+  .pt-create-btn {
+    padding: 0.45rem;
+  }
+
+  .pt-language-btn {
+    padding: 0 0.4rem;
+  }
+
+  .pt-login-btn {
+    padding: 0.5rem 0.9rem;
+  }
+
+  /* Only the + icon is shown; the text stays as the accessible name of the button */
+  .pt-create-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Small phones (iPhone SE, most Android phones): only the logo, so every action fits from 320px on. The button keeps
+   the accessible name ProTube */
+@media (max-width: 399.98px) {
+  .pt-brand-name {
+    display: none;
+  }
+
+  .pt-nav-actions {
+    gap: 0.125rem;
+  }
 }

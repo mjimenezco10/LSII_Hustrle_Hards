@@ -62,8 +62,16 @@ class GoogleTokenVerifierTest {
     void acceptsValidTokenAndReturnsAccount() throws Exception {
         GoogleAccount account = verifier.verify(sign(validClaims().build()));
 
+        assertEquals("1234567890", account.subject());
         assertEquals("alice@gmail.com", account.email());
         assertEquals("Alice", account.name());
+    }
+
+    @Test
+    void rejectsTokenWithoutSubject() throws Exception {
+        String token = sign(validClaims().subject(null).build());
+
+        assertThrows(InvalidGoogleTokenException.class, () -> verifier.verify(token));
     }
 
     @Test
@@ -123,5 +131,12 @@ class GoogleTokenVerifierTest {
     void buildsGoogleDecoderWhenClientIdIsConfigured() {
         // Google's keys are only downloaded on the first verification, so this needs no network
         new GoogleTokenVerifier(CLIENT_ID);
+    }
+
+    @Test
+    void exposesTheConfiguredClientId() {
+        assertEquals("client-id.apps.googleusercontent.com",
+                new GoogleTokenVerifier(" client-id.apps.googleusercontent.com ").getClientId());
+        assertEquals("", new GoogleTokenVerifier("").getClientId());
     }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from './Avatar';
+import { useTranslation } from '../i18n/i18nContext';
 import { formatDuration } from '../utils/formatDuration';
 import { formatRelativeTime } from '../utils/relativeTime';
 import { toMediaUrl, type VideoSummary } from '../videos/videosApi';
@@ -19,6 +20,7 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
  * showing how far the preview has played.
  */
 const VideoCard = ({ video }: Props) => {
+  const { t, language } = useTranslation();
   const [previewing, setPreviewing] = useState(false);
   const [progress, setProgress] = useState(0);
   const timer = useRef<number | undefined>(undefined);
@@ -26,7 +28,8 @@ const VideoCard = ({ video }: Props) => {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const startPreview = () => {
-    if (prefersReducedMotion()) {
+    // No preview for age-restricted videos: they are only played after confirming the age
+    if (prefersReducedMotion() || video.ageRestricted) {
       return;
     }
     window.clearTimeout(timer.current);
@@ -58,6 +61,7 @@ const VideoCard = ({ video }: Props) => {
               autoPlay
               loop
               playsInline
+              tabIndex={-1}
               aria-hidden="true"
               data-testid="video-preview"
               onTimeUpdate={(event) => {
@@ -69,6 +73,11 @@ const VideoCard = ({ video }: Props) => {
               <span style={{ width: `${progress * 100}%` }} />
             </div>
           </>
+        )}
+        {video.ageRestricted && (
+          <span className="age-badge video-card-age" title={t('videos.ageRestricted')}>
+            18+
+          </span>
         )}
         <time className="badge video-card-duration" dateTime={`PT${Math.round(video.durationSeconds)}S`}>
           {formatDuration(video.durationSeconds)}
@@ -85,7 +94,7 @@ const VideoCard = ({ video }: Props) => {
           </h2>
           {video.author && <p className="video-card-meta">{video.author}</p>}
           <p className="video-card-meta">
-            <time dateTime={video.publishedAt}>{formatRelativeTime(video.publishedAt)}</time>
+            <time dateTime={video.publishedAt}>{formatRelativeTime(video.publishedAt, language)}</time>
           </p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import NavBar from '../NavBar';
 import { AuthContext, type AuthContextValue } from '../../auth/authContext';
+import { ThemeProvider } from '../../theme/ThemeProvider';
 
 const renderNavBar = (user: AuthContextValue['user'], showLogin?: boolean) => {
   const auth: AuthContextValue = {
@@ -9,19 +10,41 @@ const renderNavBar = (user: AuthContextValue['user'], showLogin?: boolean) => {
     register: jest.fn(),
     loginWithGoogle: jest.fn(),
     logout: jest.fn(),
+    updateSession: jest.fn(),
   };
   const onHome = jest.fn();
   const onLogin = jest.fn();
   const onSettings = jest.fn();
+  const onUpload = jest.fn();
+  const onFavourites = jest.fn();
+  const onProfile = jest.fn();
   render(
-    <AuthContext.Provider value={auth}>
-      <NavBar onHome={onHome} onLogin={onLogin} onSettings={onSettings} showLogin={showLogin} />
-    </AuthContext.Provider>
+    <ThemeProvider>
+      <AuthContext.Provider value={auth}>
+        <NavBar
+          onHome={onHome}
+          onLogin={onLogin}
+          onSettings={onSettings}
+          onUpload={onUpload}
+          onFavourites={onFavourites}
+          onProfile={onProfile}
+          showLogin={showLogin}
+        />
+      </AuthContext.Provider>
+    </ThemeProvider>
   );
-  return { auth, onHome, onLogin, onSettings };
+  return { auth, onHome, onLogin, onSettings, onUpload, onFavourites, onProfile };
 };
 
 describe('NavBar', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('has the dark mode switch next to the settings button', () => {
+    renderNavBar(null);
+
+    expect(screen.getByRole('button', { name: 'Theme: System' })).toBeInTheDocument();
+  });
+
   it('shows a login button to anonymous visitors', () => {
     const { onLogin } = renderNavBar(null);
 
@@ -42,6 +65,14 @@ describe('NavBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(onSettings).toHaveBeenCalled();
+  });
+
+  it('opens the upload page from the Create button', () => {
+    const { onUpload } = renderNavBar(null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(onUpload).toHaveBeenCalled();
   });
 
   it('goes home when clicking the brand', () => {
@@ -66,5 +97,94 @@ describe('NavBar', () => {
     expect(auth.logout).toHaveBeenCalled();
     expect(onHome).toHaveBeenCalled();
     expect(screen.queryByText('Logout')).not.toBeInTheDocument();
+  });
+
+  it('opens the analytics page from the user menu', () => {
+    const auth: AuthContextValue = {
+      user: { id: 1, username: 'alice', email: 'alice@mail.com' },
+      login: jest.fn(),
+      register: jest.fn(),
+      loginWithGoogle: jest.fn(),
+      logout: jest.fn(),
+      updateSession: jest.fn(),
+    };
+    const onAnalytics = jest.fn();
+    render(
+      <ThemeProvider>
+        <AuthContext.Provider value={auth}>
+          <NavBar
+            onHome={jest.fn()}
+            onLogin={jest.fn()}
+            onSettings={jest.fn()}
+            onUpload={jest.fn()}
+            onAnalytics={onAnalytics}
+          />
+        </AuthContext.Provider>
+      </ThemeProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'User menu for alice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Analytics' }));
+
+    expect(onAnalytics).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Analytics' })).not.toBeInTheDocument();
+  });
+
+  it('does not offer analytics to anonymous visitors', () => {
+    renderNavBar(null);
+
+    expect(screen.queryByRole('button', { name: 'Analytics' })).not.toBeInTheDocument();
+  });
+
+  it('opens the own profile from the user menu (US-03)', () => {
+    const { onProfile } = renderNavBar({ id: 1, username: 'alice', email: 'alice@mail.com' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'User menu for alice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Your profile' }));
+
+    expect(onProfile).toHaveBeenCalledWith('alice');
+    expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument();
+  });
+
+  it('opens the favourites from the user menu', () => {
+    const { onFavourites } = renderNavBar({ id: 1, username: 'alice', email: 'alice@mail.com' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'User menu for alice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+
+    expect(onFavourites).toHaveBeenCalled();
+    // The menu closes after choosing an option
+    expect(screen.queryByRole('button', { name: 'Favourites' })).not.toBeInTheDocument();
+  });
+
+  it('opens the subscriptions from the user menu', () => {
+    const auth: AuthContextValue = {
+      user: { id: 1, username: 'alice', email: 'alice@mail.com' },
+      login: jest.fn(),
+      register: jest.fn(),
+      loginWithGoogle: jest.fn(),
+      logout: jest.fn(),
+      updateSession: jest.fn(),
+    };
+    const onSubscriptions = jest.fn();
+    render(
+      <ThemeProvider>
+        <AuthContext.Provider value={auth}>
+          <NavBar
+            onHome={jest.fn()}
+            onLogin={jest.fn()}
+            onSettings={jest.fn()}
+            onUpload={jest.fn()}
+            onSubscriptions={onSubscriptions}
+          />
+        </AuthContext.Provider>
+      </ThemeProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'User menu for alice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subscriptions' }));
+
+    expect(onSubscriptions).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Subscriptions' })).not.toBeInTheDocument();
   });
 });

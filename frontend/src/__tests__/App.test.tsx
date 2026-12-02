@@ -3,23 +3,31 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App, { AppRoutes } from '../App';
 import { AuthProvider } from '../auth/AuthProvider';
+import { ThemeProvider } from '../theme/ThemeProvider';
 import { fetchVideo, fetchVideos } from '../videos/videosApi';
 
 jest.mock('../videos/videosApi', () => ({
   ...jest.requireActual('../videos/videosApi'),
   fetchVideos: jest.fn(),
   fetchVideo: jest.fn(),
+  recordView: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../ratings/ratingsApi', () => ({
+  ...jest.requireActual('../ratings/ratingsApi'),
+  fetchRating: jest.fn().mockResolvedValue({ average: null, count: 0, myScore: null }),
 }));
 const mockedFetchVideos = fetchVideos as jest.MockedFunction<typeof fetchVideos>;
 const mockedFetchVideo = fetchVideo as jest.MockedFunction<typeof fetchVideo>;
 
 const renderAt = (path: string) =>
   render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 
 describe('App', () => {
@@ -55,6 +63,10 @@ describe('App', () => {
       publishedAt: '2024-01-01T00:00:00Z',
       videoUrl: '/media/1.mp4',
       thumbnailUrl: '/media/1.webp',
+      tags: [],
+      category: null,
+      ageRestricted: false,
+      uploader: null,
       comments: [],
     });
   });
@@ -94,6 +106,44 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument();
+  });
+
+  it('keeps the dark theme chosen in the navbar on every page and after a reload', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderAt('/');
+
+    await user.click(screen.getByRole('button', { name: 'Theme: System' }));
+    await user.click(screen.getByRole('button', { name: 'Dark' }));
+    expect(document.documentElement).toHaveAttribute('data-bs-theme', 'dark');
+
+    // Navigating keeps it
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(document.documentElement).toHaveAttribute('data-bs-theme', 'dark');
+
+    // Reloading keeps it
+    unmount();
+    document.documentElement.removeAttribute('data-bs-theme');
+    renderAt('/');
+    expect(document.documentElement).toHaveAttribute('data-bs-theme', 'dark');
+    expect(screen.getByRole('button', { name: 'Theme: Dark' })).toBeInTheDocument();
+  });
+
+  it('switches to the light theme from the settings page', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings');
+
+    await user.click(screen.getByRole('radio', { name: 'Light' }));
+
+    expect(document.documentElement).toHaveAttribute('data-bs-theme', 'light');
+    expect(screen.getByRole('button', { name: 'Theme: Light' })).toBeInTheDocument();
+  });
+
+  it('sends anonymous visitors of the analytics page to the login page', () => {
+    renderAt('/analytics');
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
 
   it('shows a not-found page for unknown routes', () => {

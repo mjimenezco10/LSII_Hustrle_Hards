@@ -9,7 +9,8 @@ Priority follows MoSCoW (Must have / Should have / Could have / Won't have this 
 
 ---
 
-## Epic 1 — Authentication
+## Epic 1 — Authentication (1)
+
 
 ### US-01: User registration
 
@@ -197,6 +198,71 @@ content is performing.
 
 ---
 
+
+## Epic 8 — Favourites (improvement)
+
+### US-12: Save videos as favourites
+
+**As a** user, **I want** to save videos as favourites, **so that** I can watch them later.
+
+**Scope:** mark / unmark a video as favourite; a list of the favourite videos of the user (a `/favourites` page
+until the profile page of US-03 exists).
+
+**Acceptance criteria**
+
+* Given an authenticated user on a video, when they mark or unmark it as favourite, then the state persists (it is
+  still shown after reloading the page or logging in again).
+* Given an authenticated user with favourite videos, when they open their favourites list, then the saved videos are
+  shown; when they have none, an empty state is shown instead.
+
+**Priority:** Could have (README improvement "Favorite videos")
+
+---
+
+## Epic 9 — Subscriptions (improvement)
+
+### US-13: Subscribe to other users' channels
+
+**As a** user, **I want** to subscribe to other users' channels, **so that** I can follow the content I care about.
+
+**Scope:** a channel is the author of videos: the username of the user who uploaded them, or the channel an imported
+video came from, so every video can be followed; a "Subscribe" button on the video page (and on the user profile once
+US-03 adds it); a `/subscriptions` page with the videos of the subscribed channels; the subscriber count in Analytics
+(US-11).
+
+**Acceptance criteria**
+
+* Given an authenticated user on any video, when they subscribe to or unsubscribe from its channel, then the state
+  persists (it is still shown after reloading the page or logging in again). Users cannot subscribe to their own
+  channel.
+* Given an authenticated user, when they open their subscriptions page, then the videos of the subscribed channels
+  are listed newest first; when there are none, an empty state is shown instead.
+* Given an authenticated user, when they open their analytics, then the number of subscribers of their channel is
+  shown.
+
+**Priority:** Could have (README improvement "Subscriptions to other users")
+
+---
+
+## Epic 10 — Mobile & responsive (improvement)
+
+### US-14: Use ProTube on a phone or tablet
+
+**As a** user, **I want** to use ProTube on my phone or tablet, **so that** I can watch videos anywhere.
+
+**Scope:** the video grid, the video player, the user menu and the forms, from the narrowest common phone (320px) to
+tablets (768px–991px), with the breakpoints of the design system.
+
+**Acceptance criteria**
+
+* Given a user on a phone or a tablet, when they browse the grid, play a video, open the user menu or fill a form,
+  then the layout adapts to the screen and every control is reachable.
+* Given any page at a common mobile width (320px–414px) or tablet width (768px), then the page has no horizontal
+  scroll and no broken layout (overlapping or cut-off elements).
+
+**Priority:** Could have (README improvement "Mobile/Responsiveness", Jira HH-91)
+
+---
 
 ## Non-functional & engineering requirements
 

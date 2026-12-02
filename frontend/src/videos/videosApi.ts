@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getEnv } from '../utils/Env';
+import type { VideoCategory } from './categories';
 
 export type VideoSummary = {
   id: number;
@@ -11,6 +12,8 @@ export type VideoSummary = {
   // Paths under /media, e.g. /media/0.webp and /media/0.mp4 (the video is played as a preview on hover)
   thumbnailUrl: string;
   videoUrl: string;
+  // Shown with an 18+ badge and without hover preview
+  ageRestricted: boolean;
 };
 
 export type Page<T> = {
@@ -29,6 +32,18 @@ export type VideoComment = {
   likeCount: number;
   // ISO date; null for imported comments without a date
   publishedAt: string | null;
+  // US-10: whether the logged-in user likes it (always false for anonymous visitors)
+  likedByMe: boolean;
+  // US-10: replies, oldest first. Always empty for a reply: there is only one level
+  replies: VideoComment[];
+};
+
+/**
+ * US-10: answer of liking or unliking a comment.
+ */
+export type CommentLike = {
+  likeCount: number;
+  liked: boolean;
 };
 
 export type VideoDetail = {
@@ -44,7 +59,27 @@ export type VideoDetail = {
   // Paths under /media, e.g. /media/0.mp4
   videoUrl: string;
   thumbnailUrl: string;
+  // Imported videos have no tags and no category
+  tags: string[];
+  category: VideoCategory | null;
+  ageRestricted: boolean;
+  // Username of the user who uploaded it, the only one who can edit it (US-07); null for imported videos
+  uploader: string | null;
   comments: VideoComment[];
+};
+
+/**
+ * Data typed in the upload form (US-06). Duration and size are read from the file by the browser.
+ */
+export type UploadMetadata = {
+  title: string;
+  description: string;
+  tags: string[];
+  category: VideoCategory | null;
+  ageRestricted: boolean;
+  durationSeconds: number;
+  width: number | null;
+  height: number | null;
 };
 
 /**
@@ -59,6 +94,82 @@ export async function fetchVideos(page: number, size: number, query = ''): Promi
 
 export async function fetchVideo(id: number): Promise<VideoDetail> {
   const response = await axios.get<VideoDetail>(`${getEnv().API_BASE_URL}/videos/${id}`);
+  return response.data;
+}
+
+/**
+ * US-06: publishes a video as the logged-in user (the token is sent by AuthProvider). `onProgress` receives the
+ * uploaded fraction, from 0 to 1.
+ */
+export async function uploadVideo(
+  metadata: UploadMetadata,
+  video: File,
+  thumbnail: Blob,
+  onProgress: (fraction: number) => void = () => {}
+): Promise<VideoDetail> {
+  const form = new FormData();
+  // A JSON part, read by @RequestPart("metadata") in the backend
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  form.append('video', video);
+  form.append('thumbnail', thumbnail, thumbnail instanceof File ? thumbnail.name : 'thumbnail.jpg');
+  const response = await axios.post<VideoDetail>(`${getEnv().API_BASE_URL}/videos`, form, {
+    onUploadProgress: (event) => {
+      if (event.total) onProgress(event.loaded / event.total);
+    },
+  });
+  return response.data;
+}
+
+// Same limit as CreateCommentRequest in the backend
+export const MAX_COMMENT_LENGTH = 1000;
+
+/**
+ * US-09: publishes a comment on a video as the logged-in user (the token is sent by AuthProvider).
+ */
+export async function postComment(videoId: number, text: string): Promise<VideoComment> {
+  const response = await axios.post<VideoComment>(`${getEnv().API_BASE_URL}/videos/${videoId}/comments`, { text });
+  return response.data;
+}
+
+/**
+ * US-11: counts a view of a video for the analytics of its owner. Sent with the token when logged in (authenticated
+ * view) and without it otherwise (anonymous view).
+ */
+export async function recordView(videoId: number): Promise<void> {
+  await axios.post(`${getEnv().API_BASE_URL}/videos/${videoId}/views`);
+}
+
+/**
+ * US-10: replies to a comment of a video as the logged-in user. A reply to a reply is attached by the backend to the
+ * top-level comment.
+ */
+export async function postReply(videoId: number, commentId: number, text: string): Promise<VideoComment> {
+  const response = await axios.post<VideoComment>(
+    `${getEnv().API_BASE_URL}/videos/${videoId}/comments/${commentId}/replies`,
+    { text }
+  );
+  return response.data;
+}
+
+/**
+ * US-10: likes (`liked` true) or unlikes a comment as the logged-in user. Both calls are idempotent.
+ */
+export async function setCommentLike(videoId: number, commentId: number, liked: boolean): Promise<CommentLike> {
+  const url = `${getEnv().API_BASE_URL}/videos/${videoId}/comments/${commentId}/like`;
+  const response = liked ? await axios.put<CommentLike>(url) : await axios.delete<CommentLike>(url);
+  return response.data;
+}
+
+/**
+ * Metadata that the owner of a video can change (US-07). Every field is replaced.
+ */
+export type VideoChanges = Pick<UploadMetadata, 'title' | 'description' | 'tags' | 'category' | 'ageRestricted'>;
+
+/**
+ * US-07: saves the new metadata of a video of the logged-in user. The backend answers 403 for someone else's video.
+ */
+export async function updateVideo(id: number, changes: VideoChanges): Promise<VideoDetail> {
+  const response = await axios.put<VideoDetail>(`${getEnv().API_BASE_URL}/videos/${id}`, changes);
   return response.data;
 }
 

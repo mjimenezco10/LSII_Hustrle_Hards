@@ -9,6 +9,7 @@ the MVP spec see [REQUIREMENT.md](./REQUIREMENT.md).
 |--------------------------|----------------------------------------------------------------------------|
 | `backend/`               | Spring Boot 3.3 REST API (Java 21, Maven). Serves `/api/**` and `/media/**` |
 | `frontend/`              | React 19 + TypeScript SPA (Vite)                                           |
+| `e2e/`                   | Playwright end-to-end tests of the golden paths (NFR-02)                   |
 | `tooling/videoGrabber/`  | Python script that downloads sample videos into the video store folder     |
 | `resources/`             | Images for the docs and `video_list.txt` (input for the video grabber)     |
 | `.run/`                  | Shared IntelliJ IDEA run configurations                                    |
@@ -52,9 +53,27 @@ python3 main.py --store=/absolute/path/to/videos --id=10 --videos=../../resource
 | `ENV_PROTUBE_DB_USER`              | `prod` profile          | Database user                                                                                    |
 | `ENV_PROTUBE_DB_PASS`              | `prod` profile          | Database password                                                                                |
 | `ENV_PROTUBE_LOAD_INITIAL_DATA`    | `prod` profile, optional | `true` imports the video store into the database on startup (default `false`; `dev` always imports) |
+| `ENV_PROTUBE_STORAGE`              | optional                | Where uploaded videos, thumbnails and avatars are kept: `local` (default, the store folder) or `s3` (a bucket, see [Static storage (S3)](#static-storage-s3)) |
+| `ENV_PROTUBE_S3_*`                 | `ENV_PROTUBE_STORAGE=s3` | `ENDPOINT` (empty for AWS), `BUCKET` (`protube-media`), `REGION` (`us-east-1`), `ACCESS_KEY` / `SECRET_KEY` (empty: default AWS credentials), `PUBLIC_URL` (`/storage`) |
+| `ENV_PROTUBE_CACHE`                | optional                | Cache of the video list and search pages: `none` (default) or `redis` (see [Cache (Redis)](#cache-redis)) |
+| `ENV_PROTUBE_REDIS_*`              | `ENV_PROTUBE_CACHE=redis` | `HOST` (`localhost`), `PORT` (`6379`), `PASSWORD` (empty: no password) |
+| `ENV_PROTUBE_CACHE_TTL_MINUTES`    | optional                | Minutes a cached page lasts (default `10`) |
+| `ENV_PROTUBE_CORS_ALLOWED_ORIGINS` | optional                | Comma-separated exact browser origins allowed to call the API; defaults to `http://localhost:5173,http://localhost:5174` for development |
 
 Never commit real secrets or personal paths. The shared run configurations in `.run/` do **not** set
 `ENV_PROTUBE_STORE_DIR`: set it once as a user environment variable on your machine and restart IntelliJ.
+
+The API requires authentication by default. Only documented public browsing, authentication, and view-count routes
+are explicitly public in `SecurityConfig`; new API endpoints therefore stay protected unless deliberately opened.
+CORS uses exact origins from `ENV_PROTUBE_CORS_ALLOWED_ORIGINS`. The Docker Compose frontend is same-origin with the
+API and does not need an additional public CORS origin.
+
+The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
+10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives
+through Cloudflare Tunnel, Nginx keys this limit using Cloudflare's `CF-Connecting-IP` header. The frontend should
+only be reachable through the trusted proxy in deployments that rely on this header. The backend runtime image runs
+as UID/GID 10001 rather than root. Kubernetes deployments using a writable `hostPath` for local media must grant that
+UID/GID write access to the mounted directory.
 
 ```powershell
 # Windows (permanent, for your user)
@@ -69,6 +88,7 @@ export ENV_PROTUBE_STORE_DIR=/home/me/protube/videos/
 ### Google login
 
 "Sign in with Google" is optional: without a client id the app works as before and the Google button is hidden.
+Step-by-step setup for teammates, with troubleshooting: [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md).
 The frontend gets an ID token from Google and sends it to `POST /api/auth/google`; the backend checks it was signed
 by Google for our client id, then logs in the account with the same email (or creates it) and returns the usual
 ProTube JWT. Only the **client id** is needed (it is public, there is no client secret).
@@ -103,6 +123,9 @@ mvn spring-boot:run
 * From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`); it reads
   `ENV_PROTUBE_STORE_DIR` from your environment (section 2). Do not commit personal values in `.run/`.
 * CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
+* API documentation: **Swagger UI** at http://localhost:8080/swagger-ui.html and the OpenAPI description at
+  http://localhost:8080/v3/api-docs (springdoc, only the `/api/**` endpoints). To try the endpoints that need a user,
+  log in with `POST /api/auth/login`, click **Authorize** and paste the token. Both are public, also in `prod`.
 
 ### Frontend
 
@@ -145,17 +168,90 @@ npm run lint-fix                          # ESLint with autofix
 npm run format                            # Prettier
 ```
 
-The MVP requires **more than 50% coverage** on both apps.
+The MVP requires **more than 50% coverage** on both apps (NFR-05); the team enforces **at least 90%**, so the build
+fails below it. Backend: JaCoCo in `backend/pom.xml` checks 90% of instructions, lines, branches and methods of the
+whole backend, and 50% of the lines of every class. Frontend: `coverageThreshold` in `frontend/jest.config.ts`
+checks 90% of statements, branches, functions and lines.
+
+### End-to-end (Playwright)
+
+The E2E suite in `e2e/` drives Chromium through the golden paths of the MVP and the improvements: authentication,
+upload and playback, search, comments with replies and likes, editing a video, analytics, favourites, ratings,
+subscriptions and the theme. It needs Java 21, Maven and Node 22, and `npm ci` already run in `frontend/`.
+
+```bash
+cd e2e
+npm ci
+npx playwright install --with-deps chromium   # once
+npm test                                      # whole suite
+npx playwright test tests/comments.spec.ts    # one file
+npm run test:ui                               # interactive mode, to debug
+npm run report                                # HTML report of the last run (traces of failed tests)
+```
+
+Playwright starts its own servers, so nothing else has to be running: the backend on **8081** (`dev` profile, empty
+in-memory H2, video store recreated in `e2e/.store/` from `e2e/fixtures/store/`) and the frontend on **5174**,
+pointing to it. Every run therefore starts from the same fresh data. Outside CI, servers already listening on those
+ports are reused; stop them for a clean database. Change ports or the Maven command with `E2E_BACKEND_PORT`,
+`E2E_FRONTEND_PORT` and `E2E_MAVEN` (e.g. `E2E_MAVEN=./mvnw`). Rules for writing tests: [e2e/AGENTS.md](./e2e/AGENTS.md).
 
 ### CI
 
-`.github/workflows/main.yml` runs on every PR and push to `main`:
+`.github/workflows/main.yml` runs on every PR and push to `main` and `develop`. A new push to the same PR cancels the
+run still in progress, and npm and Maven downloads are cached between runs.
 
-1. Frontend: `npm ci` → `npm run build` → `npm run test` → `npm run lint`
+1. Frontend: `npm ci` → `npm run build` → `npm run test` → `npm run lint` → `npx prettier --check .`
 2. Backend: `./mvnw clean verify -Pcoverage`
 3. Uploads both coverage reports as build artifacts.
+4. SonarCloud analysis (code smells, bugs, coverage) with those reports. Skipped while the `SONAR_TOKEN` secret is
+   not configured; see "Code quality (SonarQube)" below.
+5. E2E job: `npm ci` (frontend and `e2e/`), installs Chromium, `npm run typecheck` and `npm test` in `e2e/`, and
+   uploads the Playwright report.
 
 Before opening a PR, run the same steps locally so the pipeline stays green.
+
+### Code quality (SonarQube)
+
+`sonar-project.properties` analyses the backend and the frontend as a single project and imports their coverage
+(`backend/target/site/jacoco/jacoco.xml` and `frontend/coverage/lcov.info`), so **run the tests first**.
+
+**Locally**, with the SonarQube Community server of `compose.yaml` (profile `sonar`, not started by a plain
+`docker compose up`):
+
+```bash
+docker compose --profile sonar up -d sonarqube             # http://localhost:9000, wait until it is up
+(cd backend && mvn clean verify -Pcoverage)                # classes + JaCoCo report
+(cd frontend && npm run test)                              # lcov report
+SONAR_TOKEN=<your token> docker compose --profile sonar run --rm sonar-scanner
+docker compose --profile sonar stop sonarqube              # when you are done
+```
+
+The first time, log in at http://localhost:9000 with `admin` / `admin`, change the password and create a token in
+**My Account → Security**. Keep the token in your root `.env` (`SONAR_TOKEN=...`), never in the repo. Results:
+http://localhost:9000/dashboard?id=VegaAlbert_LSII_Hustrle_Hards. The data is kept in Docker volumes between runs.
+
+* Coverage must be imported for both apps: Jest writes `frontend/coverage/lcov.info` with paths relative to the repo
+  root (`frontend/src/...`, `projectRoot` in `jest.config.ts`), the same base as `sonar-project.properties`. With
+  paths like `src/...` SonarQube cannot match them and shows the frontend at 0% coverage.
+* Run the scanner from a normal clone: in a `git worktree` it fails with "Unable to open Git repository" (the
+  scanner cannot follow the worktree's `.git` file); add `-Dsonar.scm.disabled=true` there.
+* On Apple Silicon the scanner image runs emulated (amd64): it works, only slower.
+* Accessibility: the built-in profiles do not activate every rule tagged `accessibility`. Create a quality profile
+  for TypeScript and JavaScript (**Quality Profiles → Sonar way comprehensive → Copy**, or activate the missing rules
+  with **Activate More → Tag: accessibility → Bulk Change**), set it as default and re-run the scanner. Issues:
+  **Issues → Tag: accessibility**. Use a *User Token* for this; a *Global Analysis Token* can only run the scanner.
+
+**In CI**, through [SonarCloud](https://sonarcloud.io) (free for public repositories). A repository admin sets it up
+once:
+
+1. Log in to SonarCloud with GitHub, import the organization and the repository (project key
+   `VegaAlbert_LSII_Hustrle_Hards`).
+2. In the SonarCloud project, **Administration → Analysis Method**: turn off *Automatic Analysis* (CI-based
+   analysis is needed to import the coverage).
+3. In GitHub, **Settings → Secrets and variables → Actions**: add the secret `SONAR_TOKEN` (a SonarCloud token) and
+   the variable `SONAR_ORGANIZATION` (the SonarCloud organization key).
+
+From then on the `build-and-test` job sends every PR and push to SonarCloud, and the result shows up on the PR.
 
 ## 5. Production mode
 
@@ -194,9 +290,11 @@ To only preview the production frontend bundle, without the backend: `cd fronten
 
 ### Run with Docker Compose (delivery, NFR-03)
 
-The delivered application runs as three containers defined in [`compose.yaml`](./compose.yaml): `db`
-(PostgreSQL 16), `backend` (Spring Boot, Spring `prod` profile) and `frontend` (nginx serving the built SPA and
-proxying `/api` and `/media` to the backend). Only Docker is needed:
+The delivered application runs as five containers defined in [`compose.yaml`](./compose.yaml): `db`
+(PostgreSQL 16), `s3` (SeaweedFS, S3-compatible static storage for the media files), `redis` (cache of the video
+list and search pages), `backend` (Spring Boot, Spring
+`prod` profile) and `frontend` (nginx serving the built SPA, proxying `/api` and `/media` to the backend and
+`/storage` to the bucket). Only Docker is needed:
 
 ```bash
 docker compose up --build
@@ -217,6 +315,43 @@ else), copy [`.env.example`](./.env.example) to `.env` in the repo root (it is g
 Database data lives in the `postgres_data` volume and survives `docker compose down`; use `docker compose down -v`
 to wipe it. If `PROTUBE_STORE_DIR` is empty the app still starts, but there are no videos to serve — generate them
 with the video grabber (section 1).
+
+### Static storage (S3)
+
+With `ENV_PROTUBE_STORAGE=s3` (the default in `compose.yaml`) videos, thumbnails and avatars live in an S3 bucket
+instead of the store folder (`storage/` package, `StorageConfig`):
+
+* Uploads (US-06, avatars of US-03) are written to the bucket and deleted from it with the account.
+* On startup (`ENV_PROTUBE_LOAD_INITIAL_DATA=true`) the videos of the store folder are copied to the bucket if they
+  are not there yet, so a new bucket gets the videoGrabber videos.
+* The API keeps returning `/media/<file>` URLs; the backend answers them with a redirect to
+  `ENV_PROTUBE_S3_PUBLIC_URL/<file>`, so the browser downloads the files from the storage and not through Spring.
+  In Docker nginx proxies `/storage/` to the public bucket (read-only, with range requests for seeking).
+* The backend creates the bucket with public read access if it does not exist.
+
+`compose.yaml` uses [SeaweedFS](https://github.com/seaweedfs/seaweedfs) (the MinIO images are no longer published on
+Docker Hub); its data lives in the `s3_data` volume. For AWS, leave `ENV_PROTUBE_S3_ENDPOINT` empty and set the
+bucket, region, keys and public URL (e.g. `https://<bucket>.s3.<region>.amazonaws.com`). Outside Docker the default
+`local` keeps working as before. The backend tests of the S3 storage start a throwaway SeaweedFS with Testcontainers.
+
+### Cache (Redis)
+
+With `ENV_PROTUBE_CACHE=redis` (the default in `compose.yaml`) the pages of `GET /api/videos`, the home list and the
+search results, are kept in Redis (`CacheConfig`, cache `videoPages` in `VideoService`):
+
+* The key is the page, the size and the trimmed search text, e.g. `protube:videoPages::0:12:beach`; a blank search
+  shares the key of the list. The value is the JSON of the page, so it can be read with `redis-cli`
+  (`docker compose exec redis redis-cli keys 'protube:*'`).
+* Every change to the videos shown in a page removes all the cached pages, after its transaction is committed:
+  uploading (US-06), editing (US-07), renaming the uploader and deleting the account. They are also removed on startup,
+  because Redis keeps them while the backend restarts. Views, ratings and comments do not appear in the list, so they
+  do not touch the cache.
+* Pages expire after `ENV_PROTUBE_CACHE_TTL_MINUTES` (10) anyway, and the `redis` service holds at most 64 MB
+  (least recently used pages go first, nothing is written to disk).
+* The cache is optional: if Redis is down, the error is logged and the request reads PostgreSQL as without cache.
+
+Outside Docker the default `none` caches nothing. To try it locally: `docker compose up -d db redis` and start the
+backend with `ENV_PROTUBE_CACHE=redis`. The backend tests of the cache start a throwaway Redis with Testcontainers.
 
 ### Using PostgreSQL
 

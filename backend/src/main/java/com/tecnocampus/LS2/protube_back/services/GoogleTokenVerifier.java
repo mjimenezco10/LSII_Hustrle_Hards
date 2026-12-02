@@ -31,15 +31,29 @@ public class GoogleTokenVerifier {
     static final Set<String> GOOGLE_ISSUERS = Set.of("https://accounts.google.com", "accounts.google.com");
 
     private final JwtDecoder decoder;
+    // Public: the frontend reads it from GET /api/auth/google/config to draw the Google button
+    private final String clientId;
 
     @Autowired
     public GoogleTokenVerifier(@Value("${pro_tube.google.client-id:}") String clientId) {
-        this(clientId.isBlank() ? null : googleDecoder(clientId));
+        this(clientId.isBlank() ? null : googleDecoder(clientId.trim()), clientId.trim());
     }
 
     // Lets tests use a decoder that trusts their own key; null means Google login is disabled
     GoogleTokenVerifier(JwtDecoder decoder) {
+        this(decoder, "");
+    }
+
+    private GoogleTokenVerifier(JwtDecoder decoder, String clientId) {
         this.decoder = decoder;
+        this.clientId = clientId;
+    }
+
+    /**
+     * @return the OAuth client id of "Sign in with Google", empty when Google login is disabled
+     */
+    public String getClientId() {
+        return clientId;
     }
 
     private static JwtDecoder googleDecoder(String clientId) {
@@ -67,19 +81,23 @@ public class GoogleTokenVerifier {
 
     public GoogleAccount verify(String idToken) {
         if (decoder == null) {
-            throw new InvalidGoogleTokenException("Google login is not available");
+            throw new InvalidGoogleTokenException("error.google.unavailable", "Google login is not available");
         }
         Jwt jwt;
         try {
             jwt = decoder.decode(idToken);
         } catch (JwtException e) {
-            throw new InvalidGoogleTokenException("Invalid Google credential");
+            throw new InvalidGoogleTokenException("error.google.invalid", "Invalid Google credential");
         }
 
         String email = jwt.getClaimAsString("email");
         if (email == null || !Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))) {
-            throw new InvalidGoogleTokenException("Your Google account has no verified email");
+            throw new InvalidGoogleTokenException("error.google.unverified",
+                    "Your Google account has no verified email");
         }
-        return new GoogleAccount(email.toLowerCase(Locale.ROOT), jwt.getClaimAsString("name"));
+        if (jwt.getSubject() == null) {
+            throw new InvalidGoogleTokenException("error.google.invalid", "Invalid Google credential");
+        }
+        return new GoogleAccount(jwt.getSubject(), email.toLowerCase(Locale.ROOT), jwt.getClaimAsString("name"));
     }
 }

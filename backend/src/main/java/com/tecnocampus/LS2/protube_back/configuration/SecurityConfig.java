@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.configuration;
 import com.tecnocampus.LS2.protube_back.services.JwtService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -33,8 +34,25 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/me").authenticated()
-                        // Everything else stays public for now; protect new endpoints here as they are added
+                        // Documentation: the OpenAPI description and Swagger UI are public
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
+                        .permitAll()
+                        // Public authentication flows; all other API routes require a valid session by default
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                                "/api/auth/google", "/api/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/google/config").permitAll()
+                        // Public video browsing and rating summaries
+                        .requestMatchers(HttpMethod.GET, "/api/videos", "/api/videos/*",
+                                "/api/videos/*/rating").permitAll()
+                        // Public profiles and channel subscriber counts
+                        .requestMatchers(HttpMethod.GET, "/api/profiles/**", "/api/subscriptions/channel").permitAll()
+                        // HEAD is the HTTP equivalent of GET for these public resources
+                        .requestMatchers(HttpMethod.HEAD, "/api/videos", "/api/videos/*", "/api/videos/*/rating",
+                                "/api/profiles/**", "/api/subscriptions/channel").permitAll()
+                        // Anyone may record a view; the service associates authenticated viewers when available
+                        .requestMatchers(HttpMethod.POST, "/api/videos/*/views").permitAll()
+                        // Fail closed for current and future API endpoints unless explicitly made public above
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
 

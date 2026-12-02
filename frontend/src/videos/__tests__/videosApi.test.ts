@@ -1,5 +1,16 @@
 import axios from 'axios';
-import { fetchVideo, fetchVideos, isNotFound, toMediaUrl } from '../videosApi';
+import {
+  fetchVideo,
+  fetchVideos,
+  isNotFound,
+  postComment,
+  postReply,
+  setCommentLike,
+  toMediaUrl,
+  updateVideo,
+  uploadVideo,
+  type UploadMetadata,
+} from '../videosApi';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -21,6 +32,58 @@ describe('videosApi', () => {
 
     await expect(fetchVideo(5)).resolves.toEqual(video);
     expect(mockedAxios.get).toHaveBeenCalledWith('other/videos/5');
+  });
+
+  it('uploads a video as a multipart form and reports the progress', async () => {
+    const created = { id: 9, title: 'Trip' };
+    mockedAxios.post.mockResolvedValueOnce({ data: created });
+    const metadata: UploadMetadata = {
+      title: 'Trip',
+      description: '',
+      tags: ['beach'],
+      category: null,
+      ageRestricted: false,
+      durationSeconds: 10,
+      width: null,
+      height: null,
+    };
+    const video = new File(['v'], 'trip.mp4', { type: 'video/mp4' });
+    const onProgress = jest.fn();
+
+    await expect(uploadVideo(metadata, video, new Blob(['t'], { type: 'image/jpeg' }), onProgress)).resolves.toEqual(
+      created
+    );
+
+    const [url, form, config] = mockedAxios.post.mock.calls[0] as [
+      string,
+      FormData,
+      { onUploadProgress: (e: object) => void },
+    ];
+    expect(url).toBe('other/videos');
+    expect(form.get('video')).toBe(video);
+    expect((form.get('thumbnail') as File).name).toBe('thumbnail.jpg');
+    const metadataPart = form.get('metadata') as Blob;
+    expect(metadataPart.type).toBe('application/json');
+    // jsdom's Blob has no text(), so it is read with a FileReader
+    const json = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsText(metadataPart);
+    });
+    expect(JSON.parse(json)).toEqual(metadata);
+    config.onUploadProgress({ loaded: 25, total: 100 });
+    config.onUploadProgress({ loaded: 25 });
+    expect(onProgress).toHaveBeenCalledTimes(1);
+    expect(onProgress).toHaveBeenCalledWith(0.25);
+  });
+
+  it('saves the new metadata of a video', async () => {
+    const updated = { id: 7, title: 'New' };
+    mockedAxios.put.mockResolvedValueOnce({ data: updated });
+    const changes = { title: 'New', description: '', tags: [], category: null, ageRestricted: false };
+
+    await expect(updateVideo(7, changes)).resolves.toEqual(updated);
+    expect(mockedAxios.put).toHaveBeenCalledWith('other/videos/7', changes);
   });
 
   it('detects not found errors', () => {
@@ -55,6 +118,44 @@ describe('videosApi', () => {
     await fetchVideos(0, 12, '   ');
 
     expect(mockedAxios.get).toHaveBeenCalledWith('other/videos', { params: { page: 0, size: 12 } });
+  });
+
+  it('posts a comment on a video', async () => {
+    const comment = { id: 7, author: 'alice', text: 'Hi', likeCount: 0, publishedAt: '2026-11-12T10:00:00Z' };
+    mockedAxios.post.mockResolvedValueOnce({ data: comment });
+
+    await expect(postComment(5, 'Hi')).resolves.toEqual(comment);
+    expect(mockedAxios.post).toHaveBeenCalledWith('other/videos/5/comments', { text: 'Hi' });
+  });
+
+  it('posts a reply to a comment', async () => {
+    const reply = {
+      id: 8,
+      author: 'alice',
+      text: 'Agree',
+      likeCount: 0,
+      publishedAt: null,
+      likedByMe: false,
+      replies: [],
+    };
+    mockedAxios.post.mockResolvedValueOnce({ data: reply });
+
+    await expect(postReply(5, 7, 'Agree')).resolves.toEqual(reply);
+    expect(mockedAxios.post).toHaveBeenCalledWith('other/videos/5/comments/7/replies', { text: 'Agree' });
+  });
+
+  it('likes a comment with a PUT', async () => {
+    mockedAxios.put.mockResolvedValueOnce({ data: { likeCount: 3, liked: true } });
+
+    await expect(setCommentLike(5, 7, true)).resolves.toEqual({ likeCount: 3, liked: true });
+    expect(mockedAxios.put).toHaveBeenCalledWith('other/videos/5/comments/7/like');
+  });
+
+  it('unlikes a comment with a DELETE', async () => {
+    mockedAxios.delete.mockResolvedValueOnce({ data: { likeCount: 2, liked: false } });
+
+    await expect(setCommentLike(5, 7, false)).resolves.toEqual({ likeCount: 2, liked: false });
+    expect(mockedAxios.delete).toHaveBeenCalledWith('other/videos/5/comments/7/like');
   });
 
   it('builds media urls on the media server', () => {

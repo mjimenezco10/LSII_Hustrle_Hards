@@ -42,14 +42,15 @@ public class AuthService {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByUsername(username)) {
-            throw new UserAlreadyExistsException("username", "Username is already taken");
+            throw new UserAlreadyExistsException("username", "error.username.taken", "Username is already taken");
         }
-        if (userRepository.existsByEmail(email)) {
-            throw new UserAlreadyExistsException("email", "Email is already registered");
+        // US-01: one account per email, whether it was created with this form or with Google
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new UserAlreadyExistsException("email", "error.email.taken", "Email is already registered");
         }
 
         User user = userRepository.save(new User(username, email, passwordEncoder.encode(request.password())));
-        return new AuthResponse(jwtService.generateToken(user.getUsername()), UserResponse.from(user));
+        return session(user);
     }
 
     /**
@@ -61,24 +62,60 @@ public class AuthService {
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
 
-        return new AuthResponse(jwtService.generateToken(user.getUsername()), UserResponse.from(user));
+        return session(user);
     }
 
     /**
-     * "Sign in with Google": logs in the account with the same (verified) email, or creates one the first time.
-     * Accounts created this way get a random password, so they can only log in with Google.
+     * "Sign in with Google". Never creates a second account for an email that is already registered (US-01):
+     * <ol>
+     *     <li>the account already linked to this Google account logs in, even if its email was changed later;</li>
+     *     <li>otherwise the account with the same (verified by Google) email is linked to it and logs in;</li>
+     *     <li>otherwise a new account is created. It gets a random password, so until the user sets one in the
+     *     settings it can only log in with Google.</li>
+     * </ol>
      */
     @Transactional
     public AuthResponse loginWithGoogle(String credential) {
         GoogleAccount account = googleTokenVerifier.verify(credential);
 
-        User user = userRepository.findByEmail(account.email())
-                .orElseGet(() -> userRepository.save(new User(
+        User user = userRepository.findByGoogleId(account.subject())
+                .or(() -> userRepository.findByEmailIgnoreCase(account.email()).map(existing -> link(existing, account)))
+                .orElseGet(() -> userRepository.save(User.fromGoogle(
                         uniqueUsernameFor(account.email()),
                         account.email(),
-                        passwordEncoder.encode(UUID.randomUUID().toString()))));
+                        passwordEncoder.encode(UUID.randomUUID().toString()),
+                        account.subject())));
 
-        return new AuthResponse(jwtService.generateToken(user.getUsername()), UserResponse.from(user));
+        return session(user);
+    }
+
+    /**
+     * Renews a session: a valid refresh token gives a new access token and a new refresh token (the refresh token
+     * rotates, so the session lasts while the user comes back before it expires).
+     *
+     * @throws InvalidRefreshTokenException if the token is invalid or expired, or its user no longer exists
+     */
+    @Transactional(readOnly = true)
+    public AuthResponse refresh(String refreshToken) {
+        User user = jwtService.extractRefreshUsername(refreshToken)
+                .flatMap(userRepository::findByUsername)
+                .orElseThrow(InvalidRefreshTokenException::new);
+        return session(user);
+    }
+
+    private AuthResponse session(User user) {
+        return new AuthResponse(jwtService.generateToken(user.getUsername()),
+                jwtService.generateRefreshToken(user.getUsername()), UserResponse.from(user));
+    }
+
+    private User link(User user, GoogleAccount account) {
+        if (user.getGoogleId() != null) {
+            // The email now belongs to another Google account than the one linked before
+            throw new UserAlreadyExistsException("email", "error.email.otherGoogleAccount",
+                    "Email is already registered with another Google account");
+        }
+        user.linkGoogleAccount(account.subject());
+        return user;
     }
 
     /**
@@ -98,6 +135,10 @@ public class AuthService {
             candidate = base + suffix;
         }
         return candidate;
+    }
+
+    public String getGoogleClientId() {
+        return googleTokenVerifier.getClientId();
     }
 
     @Transactional(readOnly = true)

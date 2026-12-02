@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import VideoCard, { PREVIEW_DELAY_MS } from '../VideoCard';
 import type { VideoSummary } from '../../videos/videosApi';
+import { I18nProvider } from '../../i18n/I18nProvider';
 
 const video: VideoSummary = {
   id: 1,
@@ -12,6 +13,7 @@ const video: VideoSummary = {
   publishedAt: '2024-01-01T00:00:00Z',
   thumbnailUrl: '/media/0.webp',
   videoUrl: '/media/0.mp4',
+  ageRestricted: false,
 };
 
 const renderCard = (overrides: Partial<VideoSummary> = {}) =>
@@ -72,6 +74,17 @@ describe('VideoCard', () => {
       expect((preview as HTMLVideoElement).muted).toBe(true);
     });
 
+    it('marks age-restricted videos and never previews them', async () => {
+      const user = setup();
+      renderCard({ ageRestricted: true });
+
+      expect(screen.getByText('18+')).toBeInTheDocument();
+      await user.hover(screen.getByRole('article'));
+      act(() => jest.advanceTimersByTime(PREVIEW_DELAY_MS));
+
+      expect(screen.queryByTestId('video-preview')).not.toBeInTheDocument();
+    });
+
     it('stops the preview when the mouse leaves', async () => {
       const user = setup();
       renderCard();
@@ -116,5 +129,21 @@ describe('VideoCard', () => {
       // @ts-expect-error jsdom has no matchMedia: remove the mock again
       delete window.matchMedia;
     });
+  });
+
+  it('shows the publication date in Spanish', () => {
+    jest.useFakeTimers({ now: new Date('2024-01-04T00:00:00Z') });
+    localStorage.setItem('protube.language', 'es');
+    render(
+      <I18nProvider>
+        <VideoCard video={{ ...video, ageRestricted: true }} />
+      </I18nProvider>,
+      { wrapper: MemoryRouter }
+    );
+
+    expect(screen.getByText('hace 3 días')).toBeInTheDocument();
+    expect(screen.getByTitle('Vídeo con restricción de edad')).toBeInTheDocument();
+    localStorage.clear();
+    jest.useRealTimers();
   });
 });

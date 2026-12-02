@@ -10,13 +10,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -156,6 +159,29 @@ class AuthControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void unknownApiEndpointsRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/not-configured"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void corsAllowsConfiguredLocalFrontendOrigin() throws Exception {
+        mockMvc.perform(options("/api/auth/login")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173"));
+    }
+
+    @Test
+    void corsRejectsUnconfiguredOrigin() throws Exception {
+        mockMvc.perform(options("/api/auth/login")
+                        .header(HttpHeaders.ORIGIN, "https://untrusted.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden());
+    }
+
     private String googleBody(String credential) {
         return """
                 {"credential": "%s"}
@@ -164,7 +190,7 @@ class AuthControllerTest {
 
     @Test
     void googleLoginCreatesAccountAndReturnsUsableToken() throws Exception {
-        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("carol@gmail.com", "Carol"));
+        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-carol", "carol@gmail.com", "Carol"));
 
         String response = mockMvc.perform(post("/api/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -172,6 +198,8 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.username").value("carol"))
                 .andExpect(jsonPath("$.user.email").value("carol@gmail.com"))
+                .andExpect(jsonPath("$.user.hasPassword").value(false))
+                .andExpect(jsonPath("$.user.googleLinked").value(true))
                 .andReturn().getResponse().getContentAsString();
         String token = objectMapper.readTree(response).get("token").asText();
 
@@ -183,18 +211,42 @@ class AuthControllerTest {
     @Test
     void googleLoginReusesAccountWithSameEmail() throws Exception {
         register("alice", "alice@mail.com");
-        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("alice@mail.com", "Alice"));
+        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-alice", "alice@mail.com", "Alice"));
 
         mockMvc.perform(post("/api/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(googleBody("google-token")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.username").value("alice"));
+                .andExpect(jsonPath("$.user.username").value("alice"))
+                .andExpect(jsonPath("$.user.hasPassword").value(true))
+                .andExpect(jsonPath("$.user.googleLinked").value(true));
+
+        // Still one account: registering the email again is rejected
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("alice2", "alice@mail.com", "password123")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void registerRejectsEmailOfAnAccountCreatedWithGoogle() throws Exception {
+        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-carol", "carol@gmail.com", "Carol"));
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(googleBody("google-token")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody("other", "Carol@Gmail.com", "password123")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.fieldErrors.email").value("Email is already registered"));
     }
 
     @Test
     void googleLoginWithInvalidCredentialIsRejected() throws Exception {
-        when(googleTokenVerifier.verify("bad")).thenThrow(new InvalidGoogleTokenException("Invalid Google credential"));
+        when(googleTokenVerifier.verify("bad")).thenThrow(
+                new InvalidGoogleTokenException("error.google.invalid", "Invalid Google credential"));
 
         mockMvc.perform(post("/api/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -210,5 +262,82 @@ class AuthControllerTest {
                         .content(googleBody("")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.credential").value("Google credential is required"));
+    }
+
+    private String refreshTokenOf(String username, String email) throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(username, email, "password123")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).get("refreshToken").asText();
+    }
+
+    private String refreshBody(String refreshToken) {
+        return """
+                {"refreshToken": "%s"}
+                """.formatted(refreshToken);
+    }
+
+    @Test
+    void refreshGivesANewSessionThatWorks() throws Exception {
+        String refreshToken = refreshTokenOf("alice", "alice@mail.com");
+
+        String response = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(refreshToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("alice"))
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String token = objectMapper.readTree(response).get("token").asText();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("alice"));
+    }
+
+    @Test
+    void refreshRejectsAnAccessToken() throws Exception {
+        String accessToken = register("alice", "alice@mail.com");
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(accessToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshRejectsAnInvalidToken() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody("not-a-jwt")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshRequiresAToken() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void refreshTokenIsNotAcceptedForRequests() throws Exception {
+        String refreshToken = refreshTokenOf("alice", "alice@mail.com");
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + refreshToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void googleConfigReturnsTheClientIdOfTheBackend() throws Exception {
+        when(googleTokenVerifier.getClientId()).thenReturn("client-id.apps.googleusercontent.com");
+
+        mockMvc.perform(get("/api/auth/google/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clientId").value("client-id.apps.googleusercontent.com"));
     }
 }

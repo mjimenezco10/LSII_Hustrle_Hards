@@ -16,7 +16,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,7 +72,7 @@ class AuthServiceTest {
 
     @Test
     void registerShouldRejectTakenEmail() {
-        when(userRepository.existsByEmail("alice@mail.com")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("alice@mail.com")).thenReturn(true);
 
         UserAlreadyExistsException e = assertThrows(UserAlreadyExistsException.class,
                 () -> authService.register(new RegisterRequest("alice", "alice@mail.com", "password123")));
@@ -126,23 +128,59 @@ class AuthServiceTest {
     }
 
     @Test
-    void googleLoginShouldLogInExistingAccountWithSameEmail() {
-        when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("alice@mail.com", "Alice"));
-        when(userRepository.findByEmail("alice@mail.com"))
-                .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));
+    void googleLoginShouldLinkAndLogInExistingAccountWithSameEmail() {
+        User alice = new User("alice", "alice@mail.com", "hashed");
+        when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("g-1", "alice@mail.com", "Alice"));
+        when(userRepository.findByGoogleId("g-1")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase("alice@mail.com")).thenReturn(Optional.of(alice));
         when(jwtService.generateToken("alice")).thenReturn("token");
 
         AuthResponse response = authService.loginWithGoogle("credential");
 
         assertEquals("token", response.token());
         assertEquals("alice", response.user().username());
+        assertEquals("g-1", alice.getGoogleId());
+        // The account keeps the password it was registered with
+        assertTrue(response.user().hasPassword());
+        assertTrue(response.user().googleLinked());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void googleLoginShouldFindLinkedAccountEvenAfterItsEmailChanged() {
+        User alice = User.fromGoogle("alice", "new@mail.com", "random-hash", "g-1");
+        when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("g-1", "old@gmail.com", "Alice"));
+        when(userRepository.findByGoogleId("g-1")).thenReturn(Optional.of(alice));
+        when(jwtService.generateToken("alice")).thenReturn("token");
+
+        AuthResponse response = authService.loginWithGoogle("credential");
+
+        assertEquals("alice", response.user().username());
+        assertEquals("new@mail.com", response.user().email());
+        verify(userRepository, never()).findByEmailIgnoreCase(any());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void googleLoginShouldRejectEmailOfAccountLinkedToAnotherGoogleAccount() {
+        User alice = User.fromGoogle("alice", "alice@gmail.com", "random-hash", "g-old");
+        when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("g-new", "alice@gmail.com", null));
+        when(userRepository.findByGoogleId("g-new")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailIgnoreCase("alice@gmail.com")).thenReturn(Optional.of(alice));
+
+        UserAlreadyExistsException e = assertThrows(UserAlreadyExistsException.class,
+                () -> authService.loginWithGoogle("credential"));
+
+        assertEquals("email", e.getField());
+        assertEquals("g-old", alice.getGoogleId());
         verify(userRepository, never()).save(any());
     }
 
     @Test
     void googleLoginShouldCreateAccountOnFirstLogin() {
-        when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("john.doe+yt@gmail.com", "John"));
-        when(userRepository.findByEmail("john.doe+yt@gmail.com")).thenReturn(Optional.empty());
+        when(googleTokenVerifier.verify("credential"))
+                .thenReturn(new GoogleAccount("g-2", "john.doe+yt@gmail.com", "John"));
+        when(userRepository.findByEmailIgnoreCase("john.doe+yt@gmail.com")).thenReturn(Optional.empty());
         when(userRepository.existsByUsername("john.doeyt")).thenReturn(true);
         when(userRepository.existsByUsername("john.doeyt1")).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("random-hash");
@@ -156,13 +194,16 @@ class AuthServiceTest {
         assertEquals("john.doeyt1", saved.getValue().getUsername());
         assertEquals("john.doe+yt@gmail.com", saved.getValue().getEmail());
         assertEquals("random-hash", saved.getValue().getPasswordHash());
+        assertEquals("g-2", saved.getValue().getGoogleId());
         assertEquals("token", response.token());
+        // Nobody knows the random password: the settings ask to set one without the current password
+        assertFalse(response.user().hasPassword());
     }
 
     @Test
     void googleLoginShouldBuildValidUsernameFromShortOrLongEmails() {
-        when(googleTokenVerifier.verify("short")).thenReturn(new GoogleAccount("ab@mail.com", null));
-        when(googleTokenVerifier.verify("long")).thenReturn(new GoogleAccount("a".repeat(40) + "@mail.com", null));
+        when(googleTokenVerifier.verify("short")).thenReturn(new GoogleAccount("g-3", "ab@mail.com", null));
+        when(googleTokenVerifier.verify("long")).thenReturn(new GoogleAccount("g-4", "a".repeat(40) + "@mail.com", null));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertEquals("userab", authService.loginWithGoogle("short").user().username());
@@ -171,9 +212,47 @@ class AuthServiceTest {
 
     @Test
     void googleLoginShouldFailWithInvalidCredential() {
-        when(googleTokenVerifier.verify("bad")).thenThrow(new InvalidGoogleTokenException("Invalid Google credential"));
+        when(googleTokenVerifier.verify("bad")).thenThrow(
+                new InvalidGoogleTokenException("error.google.invalid", "Invalid Google credential"));
 
         assertThrows(InvalidGoogleTokenException.class, () -> authService.loginWithGoogle("bad"));
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void refreshShouldReturnNewTokensForAValidRefreshToken() {
+        when(jwtService.extractRefreshUsername("refresh")).thenReturn(Optional.of("alice"));
+        when(userRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));
+        when(jwtService.generateToken("alice")).thenReturn("new-access");
+        when(jwtService.generateRefreshToken("alice")).thenReturn("new-refresh");
+
+        AuthResponse response = authService.refresh("refresh");
+
+        assertEquals("new-access", response.token());
+        assertEquals("new-refresh", response.refreshToken());
+        assertEquals("alice", response.user().username());
+    }
+
+    @Test
+    void refreshShouldFailWithAnInvalidToken() {
+        when(jwtService.extractRefreshUsername("bad")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("bad"));
+    }
+
+    @Test
+    void refreshShouldFailWhenUserNoLongerExists() {
+        when(jwtService.extractRefreshUsername("refresh")).thenReturn(Optional.of("ghost"));
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("refresh"));
+    }
+
+    @Test
+    void googleClientIdShouldComeFromTheVerifier() {
+        when(googleTokenVerifier.getClientId()).thenReturn("client-id");
+
+        assertEquals("client-id", authService.getGoogleClientId());
     }
 }

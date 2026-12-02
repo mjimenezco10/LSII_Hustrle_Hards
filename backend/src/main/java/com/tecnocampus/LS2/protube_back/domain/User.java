@@ -27,8 +27,30 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    // False for accounts created with "Sign in with Google" (they get a random password nobody knows) until the user
+    // sets one in the settings. The default fills the rows that existed before this column
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean passwordSet = true;
+
+    // Subject ("sub") of the linked Google account: keeps Google login working after the user changes the email
+    @Column(unique = true)
+    private String googleId;
+
     @Column(nullable = false)
     private Instant createdAt;
+
+    // US-03: public profile. All optional, so the rows that existed before these columns stay valid
+    @Column(length = 500)
+    private String description;
+
+    @Column(length = 100)
+    private String location;
+
+    @Column(length = 200)
+    private String website;
+
+    // Path of the avatar image relative to the video store, e.g. avatars/<uuid>.webp (served under /media/)
+    private String avatarFile;
 
     protected User() {
         // Required by JPA
@@ -59,5 +81,69 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public boolean isPasswordSet() {
+        return passwordSet;
+    }
+
+    public String getGoogleId() {
+        return googleId;
+    }
+
+    /**
+     * Account created with "Sign in with Google": its random password is not marked as set.
+     */
+    public static User fromGoogle(String username, String email, String randomPasswordHash, String googleId) {
+        User user = new User(username, email, randomPasswordHash);
+        user.passwordSet = false;
+        user.googleId = googleId;
+        return user;
+    }
+
+    public void linkGoogleAccount(String googleId) {
+        this.googleId = googleId;
+    }
+
+    public void changeUsername(String username) {
+        this.username = username;
+    }
+
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.passwordSet = true;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public String getAvatarFile() {
+        return avatarFile;
+    }
+
+    /**
+     * US-03: replaces the editable fields of the profile; null clears a field.
+     */
+    public void updateProfile(String description, String location, String website) {
+        this.description = description;
+        this.location = location;
+        this.website = website;
+    }
+
+    public void changeAvatar(String avatarFile) {
+        this.avatarFile = avatarFile;
     }
 }

@@ -11,6 +11,7 @@ jest.mock('../authApi', () => ({
   register: jest.fn(),
   loginWithGoogle: jest.fn(),
   fetchCurrentUser: jest.fn(),
+  refreshSession: jest.fn(),
 }));
 const mockedApi = authApi as jest.Mocked<typeof authApi>;
 
@@ -18,8 +19,12 @@ const user = { id: 1, username: 'alice', email: 'alice@mail.com' };
 const tokenExpiringIn = (ms: number) =>
   `header.${btoa(JSON.stringify({ exp: Math.floor((Date.now() + ms) / 1000) }))}.signature`;
 
+// Session returned by a change in the account settings
+const renamedToken = tokenExpiringIn(60_000);
+const renamedUser = { ...user, username: 'alicia' };
+
 function Consumer() {
-  const { user, login, register, loginWithGoogle, logout } = useAuth();
+  const { user, login, register, loginWithGoogle, logout, updateSession } = useAuth();
   return (
     <>
       <span data-testid="user">{user?.username ?? 'anonymous'}</span>
@@ -27,6 +32,7 @@ function Consumer() {
       <button onClick={() => register('alice', 'alice@mail.com', 'password123')}>register</button>
       <button onClick={() => loginWithGoogle('google-id-token')}>google</button>
       <button onClick={logout}>logout</button>
+      <button onClick={() => updateSession({ token: renamedToken, user: renamedUser })}>update</button>
     </>
   );
 }
@@ -72,6 +78,20 @@ describe('AuthProvider', () => {
     fireEvent.click(screen.getByText('register'));
 
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('alice'));
+  });
+
+  it('replaces the session after a change in the account settings', async () => {
+    mockedApi.login.mockResolvedValueOnce({ token: tokenExpiringIn(60_000), user });
+    mockedApi.fetchCurrentUser.mockResolvedValue(renamedUser);
+    renderWithProvider();
+    fireEvent.click(screen.getByText('login'));
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('alice'));
+
+    fireEvent.click(screen.getByText('update'));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('alicia'));
+    expect(loadSession()?.token).toBe(renamedToken);
+    expect(axios.defaults.headers.common.Authorization).toBe(`Bearer ${renamedToken}`);
   });
 
   it('logs in with Google', async () => {
@@ -155,6 +175,73 @@ describe('AuthProvider', () => {
       jest.advanceTimersByTime(6 * day);
     });
     expect(screen.getByTestId('user')).toHaveTextContent('anonymous');
+  });
+
+  it('renews the session before the access token expires', async () => {
+    jest.useFakeTimers();
+    const renewedToken = tokenExpiringIn(60 * 60_000);
+    mockedApi.refreshSession.mockResolvedValueOnce({ token: renewedToken, refreshToken: 'refresh-2', user });
+    saveSession({ token: tokenExpiringIn(90_000), refreshToken: tokenExpiringIn(60 * 60_000), user });
+    renderWithProvider();
+
+    await act(async () => {
+      jest.advanceTimersByTime(31_000);
+    });
+
+    expect(mockedApi.refreshSession).toHaveBeenCalled();
+    expect(screen.getByTestId('user')).toHaveTextContent('alice');
+    expect(loadSession()?.token).toBe(renewedToken);
+    expect(loadSession()?.refreshToken).toBe('refresh-2');
+    expect(axios.defaults.headers.common.Authorization).toBe(`Bearer ${renewedToken}`);
+  });
+
+  it('restores and renews a stored session whose access token expired but whose refresh token is valid', async () => {
+    const refreshToken = tokenExpiringIn(60 * 60_000);
+    const renewedToken = tokenExpiringIn(60 * 60_000);
+    mockedApi.refreshSession.mockResolvedValueOnce({ token: renewedToken, refreshToken, user });
+    saveSession({ token: tokenExpiringIn(-60_000), refreshToken, user });
+    renderWithProvider();
+
+    expect(screen.getByTestId('user')).toHaveTextContent('alice');
+    await waitFor(() => expect(loadSession()?.token).toBe(renewedToken));
+    expect(mockedApi.refreshSession).toHaveBeenCalledWith(refreshToken);
+  });
+
+  it('ignores a stored session whose refresh token also expired', () => {
+    saveSession({ token: tokenExpiringIn(-60_000), refreshToken: tokenExpiringIn(-1_000), user });
+    renderWithProvider();
+
+    expect(screen.getByTestId('user')).toHaveTextContent('anonymous');
+  });
+
+  it('logs out when the backend rejects the refresh token', async () => {
+    mockedApi.refreshSession.mockRejectedValueOnce({ response: { status: 401 } });
+    saveSession({ token: tokenExpiringIn(-60_000), refreshToken: tokenExpiringIn(60_000), user });
+    renderWithProvider();
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('anonymous'));
+  });
+
+  it('tries the renewal again when the backend is unreachable', async () => {
+    jest.useFakeTimers();
+    const renewedToken = tokenExpiringIn(60 * 60_000);
+    mockedApi.refreshSession
+      .mockRejectedValueOnce(new Error('Network Error'))
+      .mockResolvedValueOnce({ token: renewedToken, refreshToken: 'refresh-2', user });
+    saveSession({ token: tokenExpiringIn(-60_000), refreshToken: tokenExpiringIn(60 * 60_000), user });
+    renderWithProvider();
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('user')).toHaveTextContent('alice');
+
+    await act(async () => {
+      jest.advanceTimersByTime(31_000);
+    });
+
+    expect(mockedApi.refreshSession).toHaveBeenCalledTimes(2);
+    expect(loadSession()?.token).toBe(renewedToken);
   });
 
   it('fails when used outside the provider', () => {

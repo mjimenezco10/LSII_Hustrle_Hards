@@ -14,6 +14,11 @@ const Layout = () => {
         onHome={() => navigate('/')}
         onLogin={() => navigate('/login')}
         onSettings={() => navigate('/settings')}
+        onUpload={() => navigate('/upload')}
+        onAnalytics={() => navigate('/analytics')}
+        onProfile={(username) => navigate(`/profile/${encodeURIComponent(username)}`)}
+        onFavourites={() => navigate('/favourites')}
+        onSubscriptions={() => navigate('/subscriptions')}
         showLogin={pathname !== '/login'}
       />
       <main className="container py-4">
