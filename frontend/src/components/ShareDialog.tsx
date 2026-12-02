@@ -4,10 +4,10 @@ import { formatDuration } from '../utils/formatDuration';
 import { shareUrl } from '../utils/shareUrl';
 
 type Props = {
-  // Link of the video page, without the start time
+  /** Link of the video page, without the start time */
   url: string;
   title: string;
-  // Second the player is at when the dialog opens, offered as "Start at"
+  /** Second the player is at when the dialog opens, offered as "Start at" */
   currentTime: number;
   onClose: () => void;
 };

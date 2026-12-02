@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchVideos, type VideoSummary } from './videosApi';
 
+/** Videos loaded per page in the home and search lists. */
 export const PAGE_SIZE = 12;
 
 type Status = 'loading' | 'success' | 'error';

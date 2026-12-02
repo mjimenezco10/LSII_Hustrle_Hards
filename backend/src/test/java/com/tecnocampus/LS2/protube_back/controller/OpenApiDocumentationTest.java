@@ -7,6 +7,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,6 +43,44 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.tags[?(@.name == 'Videos')]").exists())
                 .andExpect(jsonPath("$.tags[?(@.name == 'Profiles')]").exists());
+    }
+
+    @Test
+    void everyOperationHasASummaryAndItsResponses() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                // No operation without a summary (the filter lists the ones that miss it)
+                .andExpect(jsonPath("$.paths.*.*[?(!@.summary)]", empty()))
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.summary").value("Edit a video"))
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.responses['403'].description")
+                        .value("The video belongs to someone else"))
+                .andExpect(jsonPath("$.paths['/api/videos'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/api/account'].delete.responses['204']").exists());
+    }
+
+    @Test
+    void errorResponsesHaveTheErrorBody() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.schemas.ErrorResponse.properties.message").exists())
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].get.responses['404'].content['application/json']"
+                        + ".schema['$ref']").value("#/components/schemas/ErrorResponse"))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401'].content['*/*']"
+                        + ".schema['$ref']").value("#/components/schemas/ErrorResponse"))
+                // The security filter answers 401 without a body
+                .andExpect(jsonPath("$.paths['/api/auth/me'].get.responses['401'].content").doesNotExist());
+    }
+
+    @Test
+    void operationsOnlyListTheirOwnResponses() throws Exception {
+        // The handlers of ApiExceptionHandler (409, 413, 500...) are not added to every operation
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/auth/google/config'].get.responses.*", not(empty())))
+                .andExpect(jsonPath("$.paths['/api/auth/google/config'].get.responses['400']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/videos'].get.responses['413']").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/videos'].post.responses.*.description",
+                        hasItem("The files are too big")));
     }
 
     @Test

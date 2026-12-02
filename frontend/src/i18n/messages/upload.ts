@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Upload (US-06) and edit (US-07) pages, the shared metadata fields, tags and file checks
+/** Upload (US-06) and edit (US-07) pages, the shared metadata fields, tags and file checks */
 export const upload = defineMessages(
   {
     title: 'Upload video',

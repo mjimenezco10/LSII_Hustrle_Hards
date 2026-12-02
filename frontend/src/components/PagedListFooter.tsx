@@ -7,7 +7,7 @@ type Props = {
   errorText: string;
   retryText: string;
   loadMoreText: string;
-  // Keeps the loading text for screen readers only (e.g. while skeleton placeholders are shown)
+  /** Keeps the loading text for screen readers only (e.g. while skeleton placeholders are shown) */
   hideLoadingText?: boolean;
 };
 

@@ -3,8 +3,10 @@ import type { AuthResponse } from './authApi';
 // The logged-in session is kept in localStorage so it survives page reloads
 const STORAGE_KEY = 'protube.session';
 
+/** Session kept between visits: the same data as {@link AuthResponse}. */
 export type Session = AuthResponse;
 
+/** Reads the session kept in `localStorage`; null if there is none or it cannot be read. */
 export function loadSession(): Session | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -14,10 +16,12 @@ export function loadSession(): Session | null {
   }
 }
 
+/** Keeps the session in `localStorage`, so it survives a reload. */
 export function saveSession(session: Session): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
+/** Forgets the saved session (logout). */
 export function clearSession(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
@@ -36,6 +40,7 @@ export function getTokenExpiration(token: string): number | null {
   }
 }
 
+/** Whether a JWT has expired, or has no readable expiration. */
 export function isTokenExpired(token: string): boolean {
   const expiration = getTokenExpiration(token);
   return expiration === null || expiration <= Date.now();

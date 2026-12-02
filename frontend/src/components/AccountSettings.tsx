@@ -13,7 +13,7 @@ type AccountRowProps = {
   hint?: string;
   buttonLabel: string;
   fields: Field[];
-  // Initial values of the fields when the form opens
+  /** Initial values of the fields when the form opens */
   initialValues?: Record<string, string>;
   submit: (values: Record<string, string>) => Promise<AuthResponse>;
   successMessage: string;

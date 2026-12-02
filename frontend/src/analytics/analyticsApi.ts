@@ -7,9 +7,9 @@ import { getEnv } from '../utils/Env';
 export type VideoAnalytics = {
   id: number;
   title: string;
-  // Path under /media, e.g. /media/upload-1-thumbnail.jpg
+  /** Path under /media, e.g. /media/upload-1-thumbnail.jpg */
   thumbnailUrl: string;
-  // ISO date
+  /** ISO date */
   publishedAt: string;
   views: number;
   authenticatedViews: number;
@@ -18,8 +18,9 @@ export type VideoAnalytics = {
   commentLikes: number;
 };
 
+/** Views of the videos of the user on one day. */
 export type DailyViews = {
-  // ISO day (UTC), e.g. 2026-11-17
+  /** ISO day (UTC), e.g. 2026-11-17 */
   date: string;
   views: number;
 };
@@ -34,9 +35,9 @@ export type Analytics = {
   anonymousViews: number;
   totalComments: number;
   totalCommentLikes: number;
-  // Newest first
+  /** Newest first */
   videos: VideoAnalytics[];
-  // Last 30 days, oldest first
+  /** Last 30 days, oldest first */
   dailyViews: DailyViews[];
 };
 

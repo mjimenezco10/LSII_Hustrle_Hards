@@ -1,3 +1,7 @@
+/**
+ * URLs of the API and the media files, and the Google client id, built from the `VITE_*` variables. Every API call
+ * builds its URL from here.
+ */
 export const getEnv = () => {
   const { VITE_API_DOMAIN, VITE_MEDIA_DOMAIN, VITE_GOOGLE_CLIENT_ID, ...otherViteConfig } = import.meta.env;
 

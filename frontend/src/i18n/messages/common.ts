@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Texts shared by several pages and generic API errors
+/** Texts shared by several pages and generic API errors */
 export const common = defineMessages(
   {
     loading: 'Loading…',

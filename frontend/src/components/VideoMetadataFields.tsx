@@ -9,7 +9,7 @@ type Props = {
   values: VideoMetadataValues;
   onChange: (changes: Partial<VideoMetadataValues>) => void;
   errors: FieldErrors;
-  // Extra fields shown after the description, e.g. the thumbnail picker of the upload page
+  /** Extra fields shown after the description, e.g. the thumbnail picker of the upload page */
   afterDescription?: ReactNode;
 };
 

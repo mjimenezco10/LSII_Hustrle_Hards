@@ -3,7 +3,7 @@ import { useTranslation } from '../i18n/i18nContext';
 import { MAX_SCORE, MIN_SCORE } from '../ratings/ratingsApi';
 
 type Props = {
-  // Score already given by the user, null if they have not rated yet
+  /** Score already given by the user, null if they have not rated yet */
   value: number | null;
   onRate: (score: number) => void;
   disabled?: boolean;

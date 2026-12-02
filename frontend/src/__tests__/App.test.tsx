@@ -45,6 +45,7 @@ describe('App', () => {
           publishedAt: '2024-01-01T00:00:00Z',
           thumbnailUrl: '/media/1.webp',
           videoUrl: '/media/1.mp4',
+          ageRestricted: false,
         },
       ],
       page: 0,

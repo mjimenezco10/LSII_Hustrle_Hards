@@ -19,6 +19,7 @@ const video = (id: number): VideoSummary => ({
   publishedAt: '2023-11-14T22:13:20Z',
   thumbnailUrl: `/media/${id}.webp`,
   videoUrl: `/media/${id}.mp4`,
+  ageRestricted: false,
 });
 
 const page = (content: VideoSummary[], number: number, totalPages: number): Page<VideoSummary> => ({

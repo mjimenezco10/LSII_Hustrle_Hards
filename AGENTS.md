@@ -18,7 +18,8 @@ The Maven wrapper is not committed: use `mvn` locally (CI generates `./mvnw`).
 * Backend coverage: `cd backend && mvn clean verify -Pcoverage` → `backend/target/site/jacoco/index.html`
 * Frontend: `cd frontend && npm install && npm run dev` (port 5173)
 * Frontend tests (with coverage): `cd frontend && npm run test` · one file: `npx jest path/to/File.test.tsx`
-* Frontend checks: `npm run lint`, `npm run format`, `npm run build`
+* Frontend checks: `npm run lint`, `npm run format`, `npm run build` · docs from the JSDoc: `npm run docs` →
+  `frontend/docs/index.html`
 * E2E (starts its own backend on 8081 and frontend on 5174): `cd e2e && npm ci && npx playwright install chromium`
   once, then `npm test` · one file: `npx playwright test tests/comments.spec.ts`
 * SonarQube (after the backend and frontend tests): `docker compose --profile sonar up -d sonarqube`, then

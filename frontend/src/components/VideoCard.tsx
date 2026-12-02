@@ -6,7 +6,7 @@ import { formatDuration } from '../utils/formatDuration';
 import { formatRelativeTime } from '../utils/relativeTime';
 import { toMediaUrl, type VideoSummary } from '../videos/videosApi';
 
-// Wait a moment before the preview starts, so moving the mouse across the grid does not load every video
+/** Wait a moment before the preview starts, so moving the mouse across the grid does not load every video */
 export const PREVIEW_DELAY_MS = 500;
 
 type Props = {

@@ -43,10 +43,11 @@ function validate(mode: Mode, username: string, email: string, password: string,
 }
 
 type Props = {
-  // Called after a successful login or registration (e.g. to go back to the home page)
+  /** Called after a successful login or registration (e.g. to go back to the home page) */
   onSuccess: () => void;
 };
 
+/** Login form (username and password, or Google). `onSuccess` runs after logging in. */
 const LoginPage = ({ onSuccess }: Props) => {
   const { login, register, loginWithGoogle } = useAuth();
   const { t, language } = useTranslation();

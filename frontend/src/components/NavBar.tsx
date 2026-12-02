@@ -10,18 +10,19 @@ type Props = {
   onLogin: () => void;
   onSettings: () => void;
   onUpload: () => void;
-  // US-11: "Analytics" item of the user menu
+  /** US-11: "Analytics" item of the user menu */
   onAnalytics?: () => void;
-  // US-03: opens the profile of the logged-in user
+  /** US-03: opens the profile of the logged-in user */
   onProfile?: (username: string) => void;
-  // US-12: opens the favourite videos of the user
+  /** US-12: opens the favourite videos of the user */
   onFavourites?: () => void;
-  // US-13: opens the videos of the channels the user is subscribed to
+  /** US-13: opens the videos of the channels the user is subscribed to */
   onSubscriptions?: () => void;
-  // Hidden while the login page is already open
+  /** Hidden while the login page is already open */
   showLogin?: boolean;
 };
 
+/** Top bar: logo, search, upload, theme and language menus, and the user menu or the login link. */
 const NavBar = ({
   onHome,
   onLogin,

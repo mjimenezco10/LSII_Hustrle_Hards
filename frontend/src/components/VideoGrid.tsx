@@ -7,7 +7,7 @@ import VideoCardList from './VideoCardList';
 const SKELETON_IDS = Array.from({ length: 8 }, (_, index) => `skeleton-${index}`);
 
 type Props = {
-  // US-08: when not empty, only the videos matching it, most relevant first
+  /** US-08: when not empty, only the videos matching it, most relevant first */
   query?: string;
 };
 

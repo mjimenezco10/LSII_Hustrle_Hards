@@ -5,7 +5,7 @@ import { fetchGoogleClientId } from '../auth/authApi';
 import { useTranslation } from '../i18n/i18nContext';
 
 type Props = {
-  // Receives the Google ID token once the user picks an account
+  /** Receives the Google ID token once the user picks an account */
   onCredential: (credential: string) => void;
   onError: (message: string) => void;
 };

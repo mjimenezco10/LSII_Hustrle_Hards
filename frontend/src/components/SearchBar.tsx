@@ -4,7 +4,7 @@ import { useVideoSuggestions } from '../videos/useVideoSuggestions';
 import type { VideoSummary } from '../videos/videosApi';
 
 type Props = {
-  // Text shown when the box appears, e.g. the search that was active before leaving the page
+  /** Text shown when the box appears, e.g. the search that was active before leaving the page */
   initialQuery?: string;
   onSearch: (query: string) => void;
 };

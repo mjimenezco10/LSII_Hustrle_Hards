@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Navbar, user menu, theme and language menus
+/** Navbar, user menu, theme and language menus */
 export const nav = defineMessages(
   {
     create: 'Create',

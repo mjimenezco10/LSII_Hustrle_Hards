@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Login and registration page, Google button
+/** Login and registration page, Google button */
 export const auth = defineMessages(
   {
     brandTitle: 'Your videos, your community.',

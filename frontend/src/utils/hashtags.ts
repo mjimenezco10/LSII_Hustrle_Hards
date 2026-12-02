@@ -1,6 +1,7 @@
 // A hashtag is # followed by letters, digits or _ in any language, e.g. #travel or #ñandú
 const HASHTAG = /#[\p{L}\p{N}_]+/gu;
 
+/** Piece of a text: plain text or a hashtag. */
 export type TextPart = { kind: 'text'; value: string } | { kind: 'hashtag'; value: string };
 
 /**

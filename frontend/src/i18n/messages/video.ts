@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Video page: player, details, age gate, share dialog, rating, favourite and subscribe buttons
+/** Video page: player, details, age gate, share dialog, rating, favourite and subscribe buttons */
 export const video = defineMessages(
   {
     notFound: 'Video not found',
