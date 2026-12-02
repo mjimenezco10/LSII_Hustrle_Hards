@@ -6,6 +6,7 @@ import type { Language } from '../settings/settings';
  */
 export type PluralMessage = { one: string; other: string; many?: string };
 
+/** Text of a message: a plain string or a plural message (`{ one, other }`). */
 export type Message = string | PluralMessage;
 
 /**
@@ -15,6 +16,7 @@ export type TranslationOf<T extends Record<string, Message>> = {
   [K in keyof T]: T[K] extends string ? string : PluralMessage;
 };
 
+/** A group of messages in every language; the build fails if a language misses a key. */
 export type MessageGroup<T extends Record<string, Message>> = Record<Language, TranslationOf<T>>;
 
 /**

@@ -5,11 +5,11 @@ import CommentItem from './CommentItem';
 
 type Props = {
   videoId: number;
-  // Top-level comments, each with its replies
+  /** Top-level comments, each with its replies */
   comments: VideoComment[];
-  // Shown above the list, e.g. the form to add a comment (US-09)
+  /** Shown above the list, e.g. the form to add a comment (US-09) */
   form?: ReactNode;
-  // US-10: a reply was published or a like changed
+  /** US-10: a reply was published or a like changed */
   onReplyAdded: (parentId: number, reply: VideoComment) => void;
   onLikeChanged: (commentId: number, like: CommentLike) => void;
 };

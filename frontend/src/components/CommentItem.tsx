@@ -11,11 +11,11 @@ import CommentForm from './CommentForm';
 type Props = {
   videoId: number;
   comment: VideoComment;
-  // Receives the reply saved by the backend and the id of the comment it answers
+  /** Receives the reply saved by the backend and the id of the comment it answers */
   onReplyAdded: (parentId: number, reply: VideoComment) => void;
-  // Receives the new like state of a comment or of one of its replies
+  /** Receives the new like state of a comment or of one of its replies */
   onLikeChanged: (commentId: number, like: CommentLike) => void;
-  // Replies cannot be answered themselves: there is only one level
+  /** Replies cannot be answered themselves: there is only one level */
   isReply?: boolean;
 };
 

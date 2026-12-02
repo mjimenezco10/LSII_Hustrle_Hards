@@ -7,7 +7,7 @@ import Avatar from './Avatar';
 
 type Props = {
   profile: Profile;
-  // Called with the profile returned by the backend after each saved change, so the page shows it at once
+  /** Called with the profile returned by the backend after each saved change, so the page shows it at once */
   onChange: (profile: Profile) => void;
   onClose: () => void;
 };

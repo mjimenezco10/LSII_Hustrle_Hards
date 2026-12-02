@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { VideoSummary } from '../videos/videosApi';
 import { fetchFavourites } from './favouritesApi';
 
+/** Favourite videos loaded per page. */
 export const FAVOURITES_PAGE_SIZE = 12;
 
 type Status = 'loading' | 'success' | 'error';

@@ -11,7 +11,7 @@ import {
 } from '../subscriptions/subscriptionsApi';
 
 type Props = {
-  // Username of the user who uploaded the video
+  /** Username of the user who uploaded the video */
   channel: string;
 };
 

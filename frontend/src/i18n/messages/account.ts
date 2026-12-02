@@ -1,6 +1,6 @@
 import { defineMessages } from '../defineMessages';
 
-// Account section of the settings: change the username, email and password, or delete the account
+/** Account section of the settings: change the username, email and password, or delete the account */
 export const account = defineMessages(
   {
     cancel: 'Cancel',

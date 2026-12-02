@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { getEnv } from '../utils/Env';
 
-// Same range as RateVideoRequest in the backend
+/** Same range as RateVideoRequest in the backend */
 export const MIN_SCORE = 1;
+/** Highest score of a rating (stars). */
 export const MAX_SCORE = 5;
 
 /**
@@ -17,6 +18,7 @@ export type VideoRating = {
 
 const ratingUrl = (videoId: number) => `${getEnv().API_BASE_URL}/videos/${videoId}/rating`;
 
+/** Average and number of ratings of a video, and the score of the user when logged in. */
 export async function fetchRating(videoId: number): Promise<VideoRating> {
   const response = await axios.get<VideoRating>(ratingUrl(videoId));
   return response.data;

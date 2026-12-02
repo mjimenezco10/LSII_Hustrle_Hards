@@ -15,6 +15,8 @@ Applies to everything under `frontend/`. Root rules: [../AGENTS.md](../AGENTS.md
   language misses a key). Never hardcode a visible string, an `aria-label` or a `title`. Counts use plural messages
   (`{ one, other }`) and `{placeholders}`; dates and numbers are formatted with `Intl` and the current `language`.
   Images need `alt`, buttons and inputs need an accessible name.
+- Exported functions, components, hooks, types and constants have a JSDoc comment (`/** ... */`, not `//`): TypeDoc
+  (`npm run docs`, config in `typedoc.json`) builds the docs from them and warns about the ones without.
 - Styles follow [docs/DESIGN_SYSTEM.md](../docs/DESIGN_SYSTEM.md): colours, radius and sizes through the `--pt-*`
   tokens of `src/theme.css`, never hardcoded values in component stylesheets.
 

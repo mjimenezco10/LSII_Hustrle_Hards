@@ -3,7 +3,7 @@ import { useTranslation } from '../i18n/i18nContext';
 
 type Props = {
   text: string;
-  // How to draw the text, e.g. with its hashtags as links; plain text by default
+  /** How to draw the text, e.g. with its hashtags as links; plain text by default */
   render?: (text: string) => ReactNode;
 };
 

@@ -102,6 +102,7 @@ const SECTIONS: { id: string; label: MessageKey; requiresUser?: boolean }[] = [
   { id: 'account', label: 'settings.account', requiresUser: true },
 ];
 
+/** Settings page: appearance, playback, language, privacy and account. */
 const SettingsPage = () => {
   const { user } = useAuth();
   // The theme lives in ThemeProvider (applied and saved at once)

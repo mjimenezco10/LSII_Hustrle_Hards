@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 coverage
+# TypeDoc output (npm run docs)
+docs
 dist-ssr
 *.local
 

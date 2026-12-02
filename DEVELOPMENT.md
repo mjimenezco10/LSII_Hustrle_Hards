@@ -168,6 +168,7 @@ npx jest path/to/File.test.tsx            # a single test file
 npm run lint                              # ESLint
 npm run lint-fix                          # ESLint with autofix
 npm run format                            # Prettier
+npm run docs                              # TypeDoc: HTML docs from the JSDoc → docs/index.html
 ```
 
 The MVP requires **more than 50% coverage** on both apps (NFR-05); the team enforces **at least 90%**, so the build

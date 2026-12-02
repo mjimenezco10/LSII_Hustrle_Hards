@@ -2,8 +2,10 @@ import type { Language } from '../settings/settings';
 import type { Message, PluralMessage } from './defineMessages';
 import { MESSAGES, type MessageKey } from './messages';
 
+/** Values of the `{placeholders}` of a message; `count` also picks the plural form. */
 export type TranslateParams = Record<string, string | number>;
 
+/** Function that translates a message key to the current language. */
 export type TranslateFn = (key: MessageKey, params?: TranslateParams) => string;
 
 function lookup(language: Language, key: MessageKey): Message {

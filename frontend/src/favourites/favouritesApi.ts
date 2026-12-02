@@ -22,6 +22,7 @@ export async function fetchFavourites(page: number, size: number): Promise<Page<
   return response.data;
 }
 
+/** Whether a video is a favourite of the logged-in user. */
 export async function fetchFavouriteState(videoId: number): Promise<FavouriteState> {
   const response = await axios.get<FavouriteState>(`${getEnv().API_BASE_URL}/favourites/${videoId}`);
   return response.data;
