@@ -45,7 +45,8 @@ empty and only uploaded videos are listed.
 
 The MVP ("EVALUATION (6)" of the README) is complete: every user story US-01 to US-11 and every NFR-01 to NFR-07 is
 implemented and covered by unit, integration and E2E tests. On top of it, the team delivered the following
-improvements (Jira epics HH-69 "Improvements" and HH-88 "Group extensions").
+improvements (Jira epics HH-69 "Improvements" and HH-88 "Group extensions"). The professor validated the
+improvements that go beyond the mandatory MVP before Sprint 4 started (before 18/11/2026).
 
 **Degree of achievement:** ✅ complete · 🟡 complete with limitations · ❌ not done
 
@@ -253,7 +254,7 @@ Notes on the history of the board:
 |---|---|---|
 | Daily standup | Every working day | HH-37, HH-43, HH-49, HH-55 |
 | Refinement / grooming with planning poker | Once per sprint | HH-38, HH-44, HH-50, HH-56 |
-| Sprint review / demo to the professor | End of each sprint | HH-39, HH-45, HH-51, HH-57 |
+| Sprint review / demo | End of each sprint | HH-39, HH-45, HH-51, HH-57 |
 | Retrospective (Start · Stop · Continue, with voting) | End of each sprint | HH-40, HH-46, HH-52, HH-58 |
 | Sprint planning | End of each sprint | HH-41, HH-47, HH-53, HH-59 |
 | Definition of Done check (NFRs) | End of each sprint | HH-42, HH-48, HH-54, HH-60 |
