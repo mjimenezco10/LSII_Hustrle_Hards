@@ -191,5 +191,5 @@ Before applying a manifest with new image tags, change the backend and frontend 
 - Quick Tunnel hostnames are temporary and have no uptime guarantee.
 - Local-path storage is tied to this node and SSD.
 - Backups must be stored separately from the Pi.
-- The current deployment manifest lives at `~/protube-k8s.yaml` on the Pi and should be brought into version control (without secrets) for reproducibility.
+- The deployment manifest applied on the Pi (`~/protube-k8s.yaml`) is versioned in [`k8s/protube.yaml`](../k8s/protube.yaml), with the namespace and examples of the ConfigMap and the Secrets (no real values).
 - The frontend image must be built with `NGINX_CONFIG=docker/nginx.local.conf` for this local-storage Kubernetes deployment. The default configuration remains intended for the S3-backed Docker Compose deployment.
