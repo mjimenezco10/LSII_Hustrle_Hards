@@ -26,12 +26,15 @@ sent one after another in the same session.
    captures pertinents i configutacions.
 7. pots posar-ho també les ampliacions en una llista i el grau d'assoliment i detall.
 8. fes tot, però no pengis el commit. Ho faré jo
+9. en base a tot el context que tens, crea el confluence.
+10. no et fiis massa de les decisions de les actes. revisa el codi
 ```
 
 Summary in English: audit the project against the acceptance criteria of `REQUIREMENT.md` and Jira; fix the Jira
 board (sprint goals, epics, assignees, retro action points, post mortem, delete the sprint closed by mistake);
 document in `DELIVERY.md` what Jira cannot fix (dates of closed sprints), the improvements with their degree of
-achievement, and the Raspberry Pi / K3s deployment with its configuration and screenshots; commit without pushing.
+achievement, and the Raspberry Pi / K3s deployment with its configuration and screenshots; commit without pushing;
+create the Confluence space from that context, checking every statement of the minutes against the code and git.
 
 ## Notes
 
@@ -44,3 +47,5 @@ achievement, and the Raspberry Pi / K3s deployment with its configuration and sc
   change the committed and delivered points of the minutes.
 * The screenshots of `docs/images/k8s/` were taken through the Cloudflare Quick Tunnel of the Pi; its URL changes
   when the `cloudflared` pod restarts.
+* The minutes are not trusted as a source of facts: what each sprint delivered comes from the merged PRs, and
+  statements of the minutes that the code contradicts are listed in the post mortem (HH-98).

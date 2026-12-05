@@ -6,7 +6,8 @@ Albert Vega, Albert Mora Costillo and Víctor Martínez Vizcaino.
 * Assignment rules: [README.md](./README.md) · MVP stories and NFRs: [REQUIREMENT.md](./REQUIREMENT.md)
 * How to run, test and configure the app: [DEVELOPMENT.md](./DEVELOPMENT.md)
 * Architecture decisions: [docs/adr/](./docs/adr/README.md) · Design system: [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)
-* Project management: Jira project **HH** (board 4), with the minutes of every ceremony attached to its tasks
+* Project management: Jira project **HH** (board 4), with the minutes of every ceremony attached to its tasks;
+  project documentation in the Confluence space **Hustle_Hards**
 
 ## Contents
 
@@ -32,7 +33,7 @@ empty and only uploaded videos are listed.
 | What | Where |
 |---|---|
 | App | http://localhost:8080 |
-| REST API documentation (Swagger UI) | http://localhost:8080/swagger-ui.html |
+| REST API documentation (Swagger UI) | http://localhost:8082/swagger-ui.html (served by the backend; nginx does not expose it on 8080) |
 | Frontend code documentation (TypeDoc) | `cd frontend && npm run docs` → `frontend/docs/index.html` |
 | Coverage reports | `backend/target/site/jacoco/index.html`, `frontend/coverage/`; also artifacts of every CI run |
 | E2E tests (Playwright) | `cd e2e && npm test` (15 specs) |
@@ -56,7 +57,7 @@ improvements (Jira epics HH-69 "Improvements" and HH-88 "Group extensions").
 | Rating videos | HH-71 | ✅ | 1 to 5 stars per user and video; the average and the number of ratings are public, and a user can change their rating. | `RatingService`, `StarRating*`, E2E `ratings.spec.ts` |
 | Dark mode | HH-72 | ✅ | Light, dark and system themes, remembered between visits. Every page passes the accessibility checks in both themes. | `ThemeProvider`, E2E `theme.spec.ts`, `accessibility.spec.ts` |
 | Internationalization (i18n) | HH-73 | ✅ | English, Spanish and Catalan, detected from the browser and selectable in Settings. Backend error messages are translated too (`Accept-Language`). | `frontend/src/i18n/`, `messages_*.properties`, E2E `i18n.spec.ts` |
-| Accessibility (a11y) | HH-74 | ✅ | Pages checked against WCAG 2.1 AA with axe in the E2E suite (visitor, logged-in user, phone layout, both themes); issues reported by SonarQube fixed. | E2E `accessibility.spec.ts`, PR #66, PR #77 |
+| Accessibility (a11y) | HH-74 | ✅ | Pages checked against WCAG 2.1 AA with axe in the E2E suite (visitor, logged-in user, phone layout, both themes); issues reported by SonarQube fixed. | E2E `accessibility.spec.ts`, PR #69, PR #77 |
 | Mobile / responsiveness | HH-91 | ✅ | Grid, player, user menu, forms and analytics adapt from 320 px phones to tablets, with no horizontal scroll. | E2E `responsive.spec.ts` (US-14 in REQUIREMENT.md) |
 | Favourite videos | HH-90 | ✅ | Mark or unmark a video as favourite and list the favourites at `/favourites`. | `FavouriteService`, E2E `favourites.spec.ts` (US-12) |
 | Subscriptions to other users | HH-89 | ✅ | Subscribe to the channel of any video (uploaded or imported), `/subscriptions` page, subscriber count in Analytics. | `SubscriptionService`, E2E `subscriptions.spec.ts` (US-13) |
@@ -85,9 +86,9 @@ improvements (Jira epics HH-69 "Improvements" and HH-88 "Group extensions").
 | All ceremonies every sprint | HH-82 | ✅ | Daily, refinement, review/demo, retrospective, planning and Definition of Done check in Sprints 1 to 4, each with its minutes. | `.docx` minutes attached to HH-37 to HH-60 |
 | Gitflow | HH-83 | ✅ | `main` for releases, `develop` for integration, `task/*` and `feature/*` branches, squash-merged PRs with one approval. | PR history, [docs/GITHUB_SETUP.md](./docs/GITHUB_SETUP.md) |
 | Jira | HH-84 | ✅ | Backlog with epics, user stories with story points, sprints with goals, ceremony tasks per sprint. | Section 4 |
-| Confluence | HH-84 | ❌ | Not used: the documentation lives in the repository (this file, `DEVELOPMENT.md`, `docs/`). | — |
+| Confluence | HH-84 | ✅ | Space "Hustle_Hards": product backlog with the PR of each story, improvements, architecture and ADRs, development and quality, deployment, way of working, and one page per sprint with the delivered PRs and the retrospective. | Confluence space H |
 | Figma (wireframes, style guide) | HH-85, HH-86, HH-87 | ✅ | Wireframes and the style guide were designed in Figma and implemented as the design system. | [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) |
-| Miro and Discord | HH-94 | ✅ | Miro for diagrams and retrospectives, Discord for the team chat, the remote dailies and a pinned message with the CI status. | Retrospective minutes (HH-52, HH-58) |
+| Miro and Discord | HH-94 | ✅ | Miro for diagrams and Discord for the team communication (external tools, not in the repository). | — |
 | Good backlog | — | ✅ | User stories with acceptance criteria (REQUIREMENT.md), MoSCoW priority and Fibonacci estimates from planning poker. | Section 4 |
 
 <img src="docs/images/jira/03-improvements.jpg" width="900" alt="Jira: improvement features of epics HH-69 and HH-88, all finished"/>
@@ -212,13 +213,13 @@ The dates of a closed sprint cannot be edited in Jira, and some sprints were sta
 day from the real one. **The real dates are the ones of the minutes** (planning, review and retrospective of each
 sprint), shown below next to the dates Jira keeps.
 
-| Sprint | Real dates (minutes) | Dates in Jira | Goal | Story points (committed → delivered) |
+| Sprint | Real dates (minutes) | Dates in Jira | Goal | Story points committed (planning minutes) |
 |---|---|---|---|---|
 | Sprint 0 | 28/09 – 11/10 | 28/09 – 11/10 | Set up the repository, the tooling, the video store and the development environment on the computer of every team member. | Setup tasks, not estimated |
-| Sprint 1 | 12/10 – 26/10 | 12/10 – 26/10 | A visitor can register, log in, browse and search the video catalog, the app runs with Docker Compose, and the UI has wireframes and a style guide. | 16 SP committed |
-| Sprint 2 | 21/10 – 04/11 | 21/10 – 04/11 | Play a video with its details, sign in with Google, and align the whole frontend with the style guide. | 15 SP committed |
-| Sprint 3 | **04/11 – 18/11** | 18/11 – 02/12 | An authenticated user can upload a video, edit its metadata, comment on it and see its analytics: closes the content block of the MVP. | 35 → 35 SP |
-| Sprint 4 | 18/11 – 02/12 | 18/11 – 02/12 (closed in Jira on 05/12) | Get ProTube ready to deliver: usable on phones and accessible, with the API and the design documented, and deployed. | 13 → 13 SP |
+| Sprint 1 | 12/10 – 26/10 | 12/10 – 26/10 | A visitor can register, log in, browse and search the video catalog, the app runs with Docker Compose, and the UI has wireframes and a style guide. | 16 |
+| Sprint 2 | 21/10 – 04/11 | 21/10 – 04/11 | Play a video with its details, sign in with Google, and align the whole frontend with the style guide. | 15 |
+| Sprint 3 | **04/11 – 18/11** | 18/11 – 02/12 | An authenticated user can upload a video, edit its metadata, comment on it and see its analytics: closes the content block of the MVP. | 35 |
+| Sprint 4 | 18/11 – 02/12 | 18/11 – 02/12 (closed in Jira on 05/12) | Get ProTube ready to deliver: usable on phones and accessible, with the API and the design documented, and deployed. | 13 (improvements optional) |
 | Sprint 5 | 03/12 – 11/12 | 03/12 – 11/12 | Fix the gaps found in the final audit and deliver ProTube to `main` with all the documentation up to date and the app deployed and reachable for grading. | In progress |
 
 Notes on the history of the board:
@@ -229,8 +230,11 @@ Notes on the history of the board:
 * On 26/10 Sprint 1 was **closed by mistake** and recreated; the duplicate sprint, "HH Sprint 1 (tancat per error)",
   was deleted on 05/12. Its issues kept their real sprint.
 * Stories that were carried over (US-01, US-02, US-03) appear in several sprints, so the velocity chart of Jira counts
-  their points only in the sprint where they were closed. The committed and delivered points above come from the
-  planning and review minutes.
+  their points only in the sprint where they were closed. The committed points above come from the planning
+  minutes; what each sprint actually delivered (merged PRs, from the git history) is on its Confluence page.
+* Some statements of the minutes do not match the code (e.g. the search uses `ILIKE`, not full-text `ts_rank`; the
+  list uses a "Load more" button, not infinite scroll; US-03 was merged on 25/11 in PR #62). The code and the git
+  history are the reference; the discrepancies are listed in the post mortem HH-98.
 * **Story points:** user stories and the group extensions were estimated with planning poker (Fibonacci). The NFR
   tasks are part of the Definition of Done ("verified every sprint, not tracked as one-off stories", REQUIREMENT.md)
   and are not estimated; most improvements of HH-69 were planned as optional work without points, as recorded in the
@@ -245,7 +249,7 @@ Notes on the history of the board:
 
 | Ceremony | Frequency | Evidence |
 |---|---|---|
-| Daily standup | Every working day (on Discord when someone could not attend) | HH-37, HH-43, HH-49, HH-55 |
+| Daily standup | Every working day | HH-37, HH-43, HH-49, HH-55 |
 | Refinement / grooming with planning poker | Once per sprint | HH-38, HH-44, HH-50, HH-56 |
 | Sprint review / demo to the professor | End of each sprint | HH-39, HH-45, HH-51, HH-57 |
 | Retrospective (Start · Stop · Continue, with voting) | End of each sprint | HH-40, HH-46, HH-52, HH-58 |
