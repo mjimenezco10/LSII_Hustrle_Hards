@@ -1,0 +1,22 @@
+# Non-secret settings of the backend (protube-config), as used on the Raspberry Pi (K3s).
+# Same keys as the ConfigMap running on the Pi (checked on 05/12/2026). Copy to configmap.yaml, adjust the values and apply: kubectl -n protube apply -f k8s/configmap.yaml
+# The Pi uses local media storage and no cache: S3/SeaweedFS and Redis are only deployed with Docker Compose.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: protube-config
+data:
+  SPRING_PROFILES_ACTIVE: prod
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+  ENV_PROTUBE_DB_HOST: postgres
+  ENV_PROTUBE_DB_PORT: "5432"
+  ENV_PROTUBE_DB: protube
+  ENV_PROTUBE_DB_USER: protube
+  # Trailing slash required (MvcConfig maps /media/** to this folder)
+  ENV_PROTUBE_STORE_DIR: /data/videos/
+  ENV_PROTUBE_LOAD_INITIAL_DATA: "true"
+  ENV_PROTUBE_STORAGE: local
+  ENV_PROTUBE_CACHE: none
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60.0
+  # Public OAuth client id (not a secret); empty disables "Sign in with Google"
+  ENV_PROTUBE_GOOGLE_CLIENT_ID: ""
