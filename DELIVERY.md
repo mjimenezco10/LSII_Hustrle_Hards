@@ -232,9 +232,11 @@ Notes on the history of the board:
 * Stories that were carried over (US-01, US-02, US-03) appear in several sprints, so the velocity chart of Jira counts
   their points only in the sprint where they were closed. The committed points above come from the planning
   minutes; what each sprint actually delivered (merged PRs, from the git history) is on its Confluence page.
-* Some statements of the minutes do not match the code (e.g. the search uses `ILIKE`, not full-text `ts_rank`; the
-  list uses a "Load more" button, not infinite scroll; US-03 was merged on 25/11 in PR #62). The code and the git
-  history are the reference; the discrepancies are listed in the post mortem HH-98.
+* **Minutes revised on 05/12:** the first versions of the minutes contradicted the repository in many places
+  (technologies never used, such as Cypress or full-text search with `ts_rank`; work reported as merged before its
+  PR; invented PR and commit counts). The 19 affected minutes were corrected against the git history and the code
+  and replaced in Jira; each one ends with a revision note. Attendance, votes and opinions were not changed. See the
+  post mortem HH-98.
 * **Story points:** user stories and the group extensions were estimated with planning poker (Fibonacci). The NFR
   tasks are part of the Definition of Done ("verified every sprint, not tracked as one-off stories", REQUIREMENT.md)
   and are not estimated; most improvements of HH-69 were planned as optional work without points, as recorded in the

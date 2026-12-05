@@ -28,6 +28,7 @@ sent one after another in the same session.
 8. fes tot, però no pengis el commit. Ho faré jo
 9. en base a tot el context que tens, crea el confluence.
 10. no et fiis massa de les decisions de les actes. revisa el codi
+11. edita les actes perque coincideixin mb les accions del repo, i actualitza confluence i jira.
 ```
 
 Summary in English: audit the project against the acceptance criteria of `REQUIREMENT.md` and Jira; fix the Jira
@@ -49,3 +50,6 @@ create the Confluence space from that context, checking every statement of the m
   when the `cloudflared` pod restarts.
 * The minutes are not trusted as a source of facts: what each sprint delivered comes from the merged PRs, and
   statements of the minutes that the code contradicts are listed in the post mortem (HH-98).
+* The minutes (.docx attached in Jira) were corrected paragraph by paragraph against the git history and the code,
+  keeping attendance, votes and opinions, with a revision note at the end of each one; the originals are kept
+  outside Jira.
