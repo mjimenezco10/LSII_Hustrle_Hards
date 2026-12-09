@@ -365,10 +365,11 @@ videos straight away.
 ### NFR-04: pull requests checked before merging
 
 `main` and `develop` are protected by the repository ruleset `protect-main-develop` (repository level, enforced):
-changes only through a pull request with one approving review (also of the last push), squash merge only, no force
-pushes and no deletions. Copilot reviews every pull request automatically.
+changes only through a pull request with one approving review (also of the last push) and with the CI jobs
+`build-and-test` and `e2e` passed (required status checks), squash merge only, no force pushes and no deletions.
+Copilot reviews every pull request automatically. A pull request with a failing CI cannot be merged.
 
-<img src="docs/images/github/01-ruleset-main-develop.jpg" width="900" alt="GitHub ruleset protect-main-develop: pull request with one approval, squash merge only, no force pushes and no deletions, on main and the default branch"/>
+<img src="docs/images/github/01-ruleset-main-develop.jpg" width="460" alt="GitHub ruleset protect-main-develop on main and develop: pull request with one approval, required status checks build-and-test and e2e, squash merge only, no force pushes and no deletions"/>
 
 The CI of `.github/workflows/main.yml` runs on every pull request to `develop` and `main` (build, unit tests with
 coverage, lint, format check, E2E and SonarCloud), and its result and the approval are shown on the pull request
@@ -411,8 +412,6 @@ Gaps found while checking this document on 09/12/2026, still open:
 * [ ] **TODO — SonarCloud coverage:** screenshot of the coverage of the CI analysis, from the project of Albert Vega
   (`VegaAlbert_LSII_Hustrle_Hards`); only his account can open it.
 * [ ] **TODO — SonarCloud security:** the public project marks Security **C** on `develop`, with 5 open issues.
-* [ ] **TODO — Required status checks (NFR-04):** on 09/12 the checks of PR #86 were not shown as required. Check that
-  the ruleset requires `build-and-test` and `e2e`, and update the screenshot of section 5.
 * [ ] **TODO — Miro link:** the link of HH-94, Confluence and this document is an invitation to the board; replace it
   with a view-only link.
 * [ ] **TODO — Team chat notifications (HH-94):** the acceptance criterion asks for GitHub and Jira notifications in
