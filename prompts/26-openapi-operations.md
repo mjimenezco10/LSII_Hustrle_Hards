@@ -1,7 +1,7 @@
 # OpenAPI operations and responses
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/openapi-operations`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-02 (review of [PR #79](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/79), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #79](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/79)
 **Used for:** documenting every REST endpoint in Swagger UI with `@Operation` and its `@ApiResponse`s (follow-up of
 `19-swagger-openapi.md`)
 

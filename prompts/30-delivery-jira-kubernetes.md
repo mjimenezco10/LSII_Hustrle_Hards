@@ -1,7 +1,7 @@
 # Delivery document, Jira clean-up and versioned Kubernetes manifest
 
-**Approved on:** PENDING — proposed in the PR of branch `task/HH-98-delivery-jira-notes`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-09
+**Approved by:** the team, in the review of the PR of branch `task/HH-98-delivery-jira-notes`
 **Used for:** auditing the project against `REQUIREMENT.md`, tidying the Jira board, and writing `DELIVERY.md` with
 the improvements, the Kubernetes deployment on the Raspberry Pi and the real sprint history (HH-97, HH-98)
 

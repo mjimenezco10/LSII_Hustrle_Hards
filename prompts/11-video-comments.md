@@ -1,7 +1,7 @@
 # Comment on a video (US-09)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/9-video-comments`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-16 (review of [PR #40](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/40), squash-merged into `develop`)
+**Approved by:** @albertm49 in [PR #40](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/40)
 **Used for:** implementing US-09 (comment on a video) end to end: create-comment endpoint, comment form on the video
 detail page, login prompt for anonymous visitors
 

@@ -1,7 +1,7 @@
 # Subscribe to other users' channels (US-13)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/subscriptions`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #50](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/50), squash-merged into `develop`)
+**Approved by:** @jriberaif, @mjimenezco10 in [PR #50](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/50)
 **Used for:** implementing US-13 (subscriptions, a README improvement) end to end: subscription endpoints, a
 subscribe button on the video detail page, a `/subscriptions` page and the subscriber count for Analytics
 

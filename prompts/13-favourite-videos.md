@@ -1,7 +1,7 @@
 # Save videos as favourites (US-12)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/favourite-videos`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-17 (review of [PR #42](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/42), squash-merged into `develop`)
+**Approved by:** @jriberaif, @VegaAlbert in [PR #42](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/42)
 **Used for:** implementing US-12 (favourite videos, a README improvement) end to end: favourite endpoints, a
 favourite button on the video detail page and a `/favourites` page
 

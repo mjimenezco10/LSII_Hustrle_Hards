@@ -1,7 +1,7 @@
 # Accessibility rules in SonarQube
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/sonar-accessibility-fixes`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-01 (review of [PR #77](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/77), squash-merged into `develop`)
+**Approved by:** @jriberaif in [PR #77](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/77)
 **Used for:** activating the SonarQube rules tagged `accessibility` and fixing the issues they report in the frontend
 
 ## Prompt

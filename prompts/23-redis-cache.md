@@ -1,7 +1,7 @@
 # Redis cache
 
-**Approved on:** PENDING — proposed in the PR of branch `task/77-redis-cache`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-27 (review of [PR #72](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/72), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #72](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/72)
 **Used for:** the README improvement "Use of a caching system (Redis, Memcached, etc.)" (Jira HH-77):
 the video list and the search results cached in Redis
 

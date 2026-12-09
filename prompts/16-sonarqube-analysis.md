@@ -1,7 +1,7 @@
 # SonarQube analysis in CI and locally
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/sonarqube`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #52](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/52), squash-merged into `develop`)
+**Approved by:** @jriberaif in [PR #52](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/52)
 **Used for:** adding or changing the code quality analysis (SonarQube / SonarCloud): `sonar-project.properties`, the
 `sonarqube` services of `compose.yaml` and the SonarCloud step of `.github/workflows/main.yml`
 

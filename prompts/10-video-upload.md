@@ -1,7 +1,7 @@
 # Upload a video (US-06)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/6-upload-video`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-09 (review of [PR #38](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/38), squash-merged into `develop`)
+**Approved by:** @viicc21, @mjimenezco10 in [PR #38](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/38)
 **Used for:** a full-stack user story that adds a multipart upload endpoint, a multi-field form and new fields shown
 on an existing page
 

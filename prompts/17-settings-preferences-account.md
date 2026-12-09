@@ -1,7 +1,7 @@
 # Settings: working preferences and account changes
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/settings-fixes`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #56](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/56), squash-merged into `develop`)
+**Approved by:** @albertm49 in [PR #56](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/56)
 **Used for:** turning placeholder settings (see `03-settings-page-ui.md`) into working ones, and account changes that
 must keep one account per email, also with "Sign in with Google"
 

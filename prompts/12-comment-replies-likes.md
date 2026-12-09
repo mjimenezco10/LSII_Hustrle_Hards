@@ -1,7 +1,7 @@
 # Reply to and like comments (US-10)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/10-comment-replies-likes`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-17 (review of [PR #41](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/41), squash-merged into `develop`)
+**Approved by:** @mjimenezco10, @VegaAlbert, @jriberaif in [PR #41](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/41)
 **Used for:** implementing US-10 (reply to and like comments) end to end: reply and like endpoints, nested replies
 and like buttons on the video detail page
 

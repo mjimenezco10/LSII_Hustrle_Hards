@@ -1,7 +1,7 @@
 # Coverage threshold of 90%
 
-**Approved on:** PENDING — proposed in the PR of branch `task/65-coverage-90`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-25 (review of [PR #68](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/68), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #68](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/68)
 **Used for:** enforcing the README improvement "More than 90% of test coverage" (#65): raising the JaCoCo and Jest
 thresholds to 90% so CI fails if the coverage of the backend or the frontend drops below it
 

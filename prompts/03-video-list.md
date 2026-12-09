@@ -1,7 +1,7 @@
 # Video list from the store (US-04)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/4-video-list`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-21 (review of [PR #25](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/25), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #25](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/25)
 **Used for:** implementing US-04 (browse video list) end to end: `Video` entity, import from the video store,
 paginated API and home page grid
 

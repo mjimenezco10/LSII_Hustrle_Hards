@@ -1,7 +1,7 @@
 # Video player and detail page (US-05)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/5-video-player`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-28 (review of [PR #27](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/27), squash-merged into `develop`)
+**Approved by:** @viicc21 in [PR #27](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/27)
 **Used for:** implementing US-05 (play a video and view its details) end to end: detail endpoint, comments imported
 from the store, routing and the video page
 

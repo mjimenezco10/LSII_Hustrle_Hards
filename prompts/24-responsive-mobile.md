@@ -1,7 +1,7 @@
 # Responsive / mobile layout
 
-**Approved on:** PENDING — proposed in the PR of branch `task/91-responsive`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-28 (review of [PR #74](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/74), squash-merged into `develop`)
+**Approved by:** @marcJC10, @mjimenezco10 in [PR #74](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/74)
 **Used for:** the README improvement "Mobile/Responsiveness" (Jira HH-91, US-14): the grid, the player, the user
 menu and the forms on phones and tablets
 

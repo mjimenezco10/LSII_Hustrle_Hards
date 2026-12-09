@@ -1,7 +1,7 @@
 # S3 static storage
 
-**Approved on:** PENDING — proposed in the PR of branch `task/78-s3-storage`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-26 (review of [PR #71](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/71), squash-merged into `develop`)
+**Approved by:** @jriberaif in [PR #71](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/71)
 **Used for:** the README improvement "Use a static server to save resources (Cloudinary, AWS S3, etc.)" (Jira HH-78):
 videos, thumbnails and avatars kept in an S3 bucket instead of the local store folder
 

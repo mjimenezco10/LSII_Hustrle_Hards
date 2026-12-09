@@ -1,7 +1,7 @@
 # Containerized delivery with Docker Compose
 
-**Approved on:** YYYY-MM-DD
-**Approved by:** <pending team review>
+**Approved on:** 2026-10-21 (review of [PR #26](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/26), squash-merged into `develop`)
+**Approved by:** @jriberaif in [PR #26](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/26)
 **Used for:** containerizing the full application (backend, frontend, database) with Docker Compose
 
 ## Prompt
