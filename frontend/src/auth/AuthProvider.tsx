@@ -37,13 +37,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     if (token) {
       try {
-        await authApi.logout(token);
+        // An expired access token would be rejected and leave the refresh token valid: renew it first
+        const accessToken =
+          isTokenExpired(token) && refreshToken && !isTokenExpired(refreshToken)
+            ? (await authApi.refreshSession(refreshToken)).token
+            : token;
+        await authApi.logout(accessToken);
       } catch {
         // The session is forgotten anyway
       }
     }
     endSession();
-  }, [token, endSession]);
+  }, [token, refreshToken, endSession]);
 
   const updateSession = useCallback((next: Session) => setSession(next), []);
 

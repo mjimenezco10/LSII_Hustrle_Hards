@@ -99,4 +99,16 @@ class JwtServiceTest {
 
         assertEquals(Optional.of(new SessionToken("alice", 0)), jwtService.readAccessToken(token));
     }
+
+    @Test
+    void tokenWithANonNumericVersionIsRejected() {
+        String token = Jwts.builder()
+                .subject("alice")
+                .claim("ver", "latest")
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .compact();
+
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
+    }
 }

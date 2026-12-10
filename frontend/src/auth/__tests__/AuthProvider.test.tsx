@@ -134,6 +134,22 @@ describe('AuthProvider', () => {
     expect(loadSession()).toBeNull();
   });
 
+  it('renews an expired access token before logging out, so the refresh token is revoked too', async () => {
+    const refreshToken = tokenExpiringIn(3_600_000);
+    const renewedToken = tokenExpiringIn(60_000);
+    // Wait for the backend to answer the automatic renewal: the logout below renews the session itself
+    mockedApi.refreshSession.mockReturnValue(new Promise(() => undefined));
+    saveSession({ token: tokenExpiringIn(-1_000), refreshToken, user });
+    renderWithProvider();
+    mockedApi.refreshSession.mockResolvedValueOnce({ token: renewedToken, refreshToken, user });
+
+    fireEvent.click(screen.getByText('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('anonymous'));
+    expect(mockedApi.refreshSession).toHaveBeenLastCalledWith(refreshToken);
+    expect(mockedApi.logout).toHaveBeenCalledWith(renewedToken);
+  });
+
   it('logs out a visitor without calling the backend', async () => {
     renderWithProvider();
 

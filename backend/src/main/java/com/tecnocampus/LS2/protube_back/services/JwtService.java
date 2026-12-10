@@ -88,7 +88,7 @@ public class JwtService {
         // Tokens issued before the "type" claim existed are access tokens
         return parse(token)
                 .filter(claims -> !REFRESH.equals(claims.get(TYPE_CLAIM, String.class)))
-                .map(JwtService::toSessionToken);
+                .flatMap(JwtService::toSessionToken);
     }
 
     /**
@@ -98,13 +98,20 @@ public class JwtService {
     public Optional<SessionToken> readRefreshToken(String token) {
         return parse(token)
                 .filter(claims -> REFRESH.equals(claims.get(TYPE_CLAIM, String.class)))
-                .map(JwtService::toSessionToken);
+                .flatMap(JwtService::toSessionToken);
     }
 
-    private static SessionToken toSessionToken(Claims claims) {
+    private static Optional<SessionToken> toSessionToken(Claims claims) {
+        Object version = claims.get(VERSION_CLAIM);
         // Tokens issued before the "ver" claim existed belong to version 0, the version every user starts with
-        Long version = claims.get(VERSION_CLAIM, Long.class);
-        return new SessionToken(claims.getSubject(), version == null ? 0 : version);
+        if (version == null) {
+            return Optional.of(new SessionToken(claims.getSubject(), 0));
+        }
+        // Any other value than a whole number is not a token issued by this class
+        if (version instanceof Integer || version instanceof Long) {
+            return Optional.of(new SessionToken(claims.getSubject(), ((Number) version).longValue()));
+        }
+        return Optional.empty();
     }
 
     private Optional<Claims> parse(String token) {

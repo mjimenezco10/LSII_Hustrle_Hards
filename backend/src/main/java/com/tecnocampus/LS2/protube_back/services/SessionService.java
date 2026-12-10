@@ -11,8 +11,9 @@ import java.util.Optional;
  * <p>
  * A signed, unexpired token is not enough: its version must still be the current token version of its user, which
  * is read from the database on every request. So a logout or a password change ({@code User#revokeTokens()}) rejects
- * the old tokens at once, and so does deleting or renaming the user. Users are not cached; if a cache of users is
- * added, it must be evicted whenever the version changes.
+ * the old tokens at once. Deleting or renaming the user rejects them too, but only while no new account takes that
+ * username, because tokens identify the user by its username. Users are not cached; if a cache of users is added, it
+ * must be evicted whenever the version changes.
  */
 @Service
 public class SessionService {
