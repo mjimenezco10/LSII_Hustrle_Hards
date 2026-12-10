@@ -332,6 +332,67 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    private JsonNode sessionOf(String username, String email) throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(username, email, "password123")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response);
+    }
+
+    @Test
+    void logoutRevokesTheAccessAndRefreshTokens() throws Exception {
+        JsonNode session = sessionOf("alice", "alice@mail.com");
+        String token = session.get("token").asText();
+        String refreshToken = session.get("refreshToken").asText();
+
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(refreshToken)))
+                .andExpect(status().isUnauthorized());
+        // A revoked token cannot log out again either
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutKeepsTheAccountUsableWithANewLogin() throws Exception {
+        String oldToken = register("alice", "alice@mail.com");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isNoContent());
+
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("alice", "password123")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String newToken = objectMapper.readTree(response).get("token").asText();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutRequiresAToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void revokedTokenStillBrowsesThePublicRoutesAsAVisitor() throws Exception {
+        String token = register("alice", "alice@mail.com");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/videos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void googleConfigReturnsTheClientIdOfTheBackend() throws Exception {
         when(googleTokenVerifier.getClientId()).thenReturn("client-id.apps.googleusercontent.com");

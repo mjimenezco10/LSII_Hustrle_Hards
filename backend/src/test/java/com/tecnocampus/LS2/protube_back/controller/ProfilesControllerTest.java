@@ -84,7 +84,7 @@ class ProfilesControllerTest {
     @BeforeEach
     void setUp() {
         alice = userRepository.save(new User("alice", "alice@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = jwtService.generateToken("alice", 0);
     }
 
     private Video video(String storeId, String author, Instant publishedAt) {
