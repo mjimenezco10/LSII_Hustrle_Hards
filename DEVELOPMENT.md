@@ -72,16 +72,18 @@ API and does not need an additional public CORS origin.
 Sessions use a short-lived access token and a long-lived refresh token (JWTs signed with `ENV_PROTUBE_JWT_SECRET`).
 Logging out is done on the server (US-02): every user has a `tokenVersion`, copied into both tokens as the `ver` claim,
 and a token is only accepted while its version is the current one of its user. `POST /api/auth/logout` (204) and a
-password change increment it, so every access and refresh token issued before stops working at once, on every device
-(a password change answers with a new session for the device that made it). Tokens identify the user by its id (the
-`sub` claim) and also carry its username (`username` claim): a token is only accepted while the user with that id
-still has that username and that version. So renaming or deleting an account also rejects its old tokens, even when
-another account takes the same username later (a rename does not change the version, so renaming the account back to
-its old username accepts the tokens of that username again). The JWT filter (`SessionService`) reads the version from
-the database on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked token gets 401 on
-private routes and is treated as a visitor on public ones. Users are not cached, so there is no cache to evict; a
-future cache of users must be evicted whenever the version changes. The frontend calls the logout endpoint before
-discarding the session, and discards it even if the backend cannot be reached.
+password change increment it, so every access and refresh token issued before stops working at once, on every device (a
+password change answers with a new session for the device that made it, with the version read after the increment). The
+increment is one atomic `UPDATE ... SET tokenVersion = tokenVersion + 1` (`UserRepository.incrementTokenVersion`), and
+saving a user never writes the column, so concurrent revocations on several devices never lose one. Tokens identify the
+user by its id (the `sub` claim) and also carry its username (`username` claim): a token is only accepted while the user
+with that id still has that username and that version. So renaming or deleting an account also rejects its old tokens,
+even when another account takes the same username later (a rename does not change the version, so renaming the account
+back to its old username accepts the tokens of that username again). The JWT filter (`SessionService`) reads the version
+from the database on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked token gets 401 on
+private routes and is treated as a visitor on public ones. Users are not cached, so there is no cache to evict; a future
+cache of users must be evicted whenever the version changes. The frontend calls the logout endpoint before discarding
+the session, and discards it even if the backend cannot be reached.
 
 The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
 10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives

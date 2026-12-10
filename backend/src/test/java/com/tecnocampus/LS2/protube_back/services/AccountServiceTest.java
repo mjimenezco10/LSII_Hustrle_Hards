@@ -52,6 +52,9 @@ class AccountServiceTest {
     @Mock
     JwtService jwtService;
 
+    @Mock
+    SessionService sessionService;
+
     @InjectMocks
     AccountService accountService;
 
@@ -132,14 +135,17 @@ class AccountServiceTest {
         when(passwordEncoder.matches("old-password", "old-hash")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
 
+        // Another device logged out at the same time: the atomic increment returns 2, not the loaded version + 1
+        when(sessionService.revokeTokens(1L)).thenReturn(2L);
+
         AuthResponse response = accountService.changePassword("alice",
                 new ChangePasswordRequest("old-password", "new-password"));
 
         assertEquals("new-hash", alice.getPasswordHash());
-        // US-02: the old tokens are revoked and the new session carries the new version
-        assertEquals(1, alice.getTokenVersion());
-        assertEquals("token-alice-v1", response.token());
-        verify(jwtService).generateRefreshToken(1L, "alice", 1);
+        // US-02: the old tokens are revoked and the new session carries the version read after the increment
+        verify(sessionService).revokeTokens(1L);
+        assertEquals("token-alice-v2", response.token());
+        verify(jwtService).generateRefreshToken(1L, "alice", 2);
     }
 
     @Test
@@ -152,7 +158,7 @@ class AccountServiceTest {
         assertEquals("currentPassword", e.getField());
         assertEquals("Current password is incorrect", e.getMessage());
         assertEquals("old-hash", alice.getPasswordHash());
-        assertEquals(0, alice.getTokenVersion());
+        verify(sessionService, never()).revokeTokens(anyLong());
     }
 
     @Test
@@ -167,6 +173,7 @@ class AccountServiceTest {
     @Test
     void googleAccountSetsItsFirstPasswordWithoutTheCurrentOne() {
         User carol = User.fromGoogle("carol", "carol@gmail.com", "random-hash", "g-carol");
+        ReflectionTestUtils.setField(carol, "id", 3L);
         when(userRepository.findByUsername("carol")).thenReturn(Optional.of(carol));
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
 
@@ -176,6 +183,7 @@ class AccountServiceTest {
         assertTrue(response.user().hasPassword());
         assertTrue(response.user().googleLinked());
         verify(passwordEncoder, never()).matches(any(), any());
+        verify(sessionService).revokeTokens(3L);
     }
 
     @Test

@@ -20,17 +20,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final SessionService sessionService;
 
     // Same rules as RegisterRequest
     private static final int USERNAME_MIN = 3;
     private static final int USERNAME_MAX = 30;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       GoogleTokenVerifier googleTokenVerifier) {
+                       GoogleTokenVerifier googleTokenVerifier, SessionService sessionService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
+        this.sessionService = sessionService;
     }
 
     /**
@@ -116,9 +118,8 @@ public class AuthService {
      */
     @Transactional
     public void logout(String username) {
-        userRepository.findByUsername(username)
-                .orElseThrow(InvalidCredentialsException::new)
-                .revokeTokens();
+        User user = userRepository.findByUsername(username).orElseThrow(InvalidCredentialsException::new);
+        sessionService.revokeTokens(user.getId());
     }
 
     private AuthResponse session(User user) {

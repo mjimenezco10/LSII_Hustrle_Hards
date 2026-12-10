@@ -42,6 +42,9 @@ class AuthServiceTest {
     @Mock
     GoogleTokenVerifier googleTokenVerifier;
 
+    @Mock
+    SessionService sessionService;
+
     @InjectMocks
     AuthService authService;
 
@@ -271,7 +274,7 @@ class AuthServiceTest {
     @Test
     void refreshShouldFailWithARevokedToken() {
         User alice = savedUser(1, "alice");
-        alice.revokeTokens();
+        ReflectionTestUtils.setField(alice, "tokenVersion", 1L);
         when(jwtService.readRefreshToken("old-refresh")).thenReturn(Optional.of(new SessionToken(1, "alice", 0)));
         when(userRepository.findById(1L)).thenReturn(Optional.of(alice));
 
@@ -300,13 +303,12 @@ class AuthServiceTest {
     }
 
     @Test
-    void logoutShouldRevokeTheTokensOfTheUser() {
-        User alice = new User("alice", "alice@mail.com", "hashed");
-        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+    void logoutShouldRevokeTheTokensOfTheUserAtomically() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(savedUser(1, "alice")));
 
         authService.logout("alice");
 
-        assertEquals(1, alice.getTokenVersion());
+        verify(sessionService).revokeTokens(1L);
     }
 
     @Test
@@ -314,6 +316,7 @@ class AuthServiceTest {
         when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
         assertThrows(InvalidCredentialsException.class, () -> authService.logout("ghost"));
+        verify(sessionService, never()).revokeTokens(anyLong());
     }
 
     @Test
