@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.domain.Comment;
 import com.tecnocampus.LS2.protube_back.domain.Video;
+import com.tecnocampus.LS2.protube_back.domain.VideoCategory;
 import com.tecnocampus.LS2.protube_back.repository.VideoRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -179,9 +181,101 @@ class VideosControllerTest {
             saveVideo("java-exact", "Java", "Course", "Teacher", 14);
         }
 
-        private void saveVideo(String storeId, String title, String description, String author, int day) {
-            videoRepository.save(new Video(storeId, title, description, author, 60, 1280, 720,
+        private Video saveVideo(String storeId, String title, String description, String author, int day) {
+            return videoRepository.save(new Video(storeId, title, description, author, 60, 1280, 720,
                     Instant.ofEpochSecond(1700000000L - day * 86400L), storeId + ".mp4", storeId + ".webp"));
+        }
+
+        private void saveTagged(String storeId, String title, List<String> tags, VideoCategory category, int day) {
+            Video video = saveVideo(storeId, title, null, "Someone", day);
+            video.setTags(tags);
+            video.setCategory(category);
+            videoRepository.save(video);
+        }
+
+        @Test
+        void findsEveryWordInAnyOrder() throws Exception {
+            saveVideo("cat-fun", "Divertit vídeo de gat", null, "Someone", 1);
+
+            mockMvc.perform(get("/api/videos").param("q", "gat divertit"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].title").value("Divertit vídeo de gat"));
+        }
+
+        @Test
+        void requiresEveryWordSomewhere() throws Exception {
+            // "java" alone matches the five videos of setUp, but none of them mentions "kotlin"
+            mockMvc.perform(get("/api/videos").param("q", "java kotlin"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+        }
+
+        @Test
+        void wordsMayBeInDifferentFields() throws Exception {
+            // "java" is in the author and "pasta" in the description of the same video
+            mockMvc.perform(get("/api/videos").param("q", "pasta java"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].title").value("Cooking"));
+        }
+
+        @Test
+        void findsVideosByTagOnceEvenWithSeveralMatchingTags() throws Exception {
+            saveTagged("kittens", "Morning routine", List.of("kitten", "kittens"), null, 1);
+
+            mockMvc.perform(get("/api/videos").param("q", "KITTEN"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].title").value("Morning routine"));
+        }
+
+        @Test
+        void findsVideosByCategory() throws Exception {
+            saveTagged("dog", "My dog", List.of(), VideoCategory.PETS_AND_ANIMALS, 1);
+
+            mockMvc.perform(get("/api/videos").param("q", "animals"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1))
+                    .andExpect(jsonPath("$.content[0].title").value("My dog"));
+        }
+
+        @Test
+        void ranksTagsAboveAuthorCategoryAndDescription() throws Exception {
+            // Newest first would give the opposite order
+            saveVideo("beach-desc", "Holidays", "A day at the beach", "Someone", 1);
+            saveTagged("beach-tag", "Summer", List.of("beach"), null, 3);
+            saveVideo("beach-author", "Waves", null, "Beach Channel", 2);
+
+            mockMvc.perform(get("/api/videos").param("q", "beach"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.content[0].title").value("Summer"))
+                    .andExpect(jsonPath("$.content[1].title").value("Waves"))
+                    .andExpect(jsonPath("$.content[2].title").value("Holidays"));
+        }
+
+        @Test
+        void ranksAVideoWithEveryWordInTheTitleFirst() throws Exception {
+            saveTagged("surf-tags", "Lessons", List.of("surf", "school"), null, 1);
+            saveVideo("surf-title", "School of surf", null, "Someone", 2);
+
+            mockMvc.perform(get("/api/videos").param("q", "surf school"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[0].title").value("School of surf"))
+                    .andExpect(jsonPath("$.content[1].title").value("Lessons"));
+        }
+
+        @Test
+        void escapesWildcardsInEveryWord() throws Exception {
+            saveVideo("percent", "100% java", null, "Someone", 1);
+
+            mockMvc.perform(get("/api/videos").param("q", "java 100%"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(1));
+            mockMvc.perform(get("/api/videos").param("q", "java _"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
         }
 
         @Test

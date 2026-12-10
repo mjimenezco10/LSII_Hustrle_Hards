@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -139,14 +140,14 @@ class VideoServiceTest {
     }
 
     @Test
-    void searchVideosSendsTrimmedPatternsToTheRepository() {
+    void searchVideosSendsTheTrimmedTextAndItsWordsToTheRepository() {
         PageRequest request = PageRequest.of(0, 12);
         Video video = new Video("3", "Title", "Description", "Author", 90, 1280, 720,
                 Instant.ofEpochSecond(1700000000), "3.mp4", "3.webp");
-        when(videoRepository.search("City Walls", "City Walls%", "%City Walls%", request))
+        when(videoRepository.search("City   Walls", List.of("City", "Walls"), request))
                 .thenReturn(new PageImpl<>(List.of(video), request, 1));
 
-        PageResponse<VideoSummaryResponse> response = videoService.searchVideos("  City Walls ", 0, 12);
+        PageResponse<VideoSummaryResponse> response = videoService.searchVideos("  City   Walls ", 0, 12);
 
         assertEquals(1, response.totalElements());
         assertEquals("Title", response.content().get(0).title());
@@ -157,8 +158,7 @@ class VideoServiceTest {
         PageRequest request = PageRequest.of(0, 12);
         // The user types a%b_c\d; each wildcard (and the escape character itself) gets a \ in front
         String escaped = "a\\%b\\_c\\\\d";
-        when(videoRepository.search(escaped, escaped + "%", "%" + escaped + "%", request))
-                .thenReturn(Page.empty(request));
+        when(videoRepository.search(escaped, List.of(escaped), request)).thenReturn(Page.empty(request));
 
         PageResponse<VideoSummaryResponse> response = videoService.searchVideos("a%b_c\\d", 0, 12);
 
@@ -175,7 +175,19 @@ class VideoServiceTest {
         videoService.searchVideos(query, 0, 12);
 
         verify(videoRepository).findAll(request);
-        verify(videoRepository, never()).search(any(), any(), any(), any());
+        verify(videoRepository, never()).search(any(), any(), any());
+    }
+
+    @Test
+    void searchWordsIgnoreRepeatedWordsWhateverTheCase() {
+        assertEquals(List.of("Gat", "divertit"), VideoService.searchWords(" Gat  divertit gat DIVERTIT "));
+    }
+
+    @Test
+    void searchWordsAreLimited() {
+        String text = String.join(" ", IntStream.range(0, 15).mapToObj(i -> "w" + i).toList());
+
+        assertEquals(VideoService.MAX_SEARCH_WORDS, VideoService.searchWords(text).size());
     }
 
     private static Video ownedBy(String username) {

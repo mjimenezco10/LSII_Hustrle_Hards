@@ -14,6 +14,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -24,6 +28,9 @@ public class VideoService {
      * (upload, edit, author rename, deletion) removes all of them.
      */
     public static final String VIDEO_PAGES_CACHE = "videoPages";
+
+    // US-08: words of a search beyond this number are ignored
+    static final int MAX_SEARCH_WORDS = 10;
 
     // Newest first; the id breaks ties so pages never repeat or skip videos with the same date
     static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"));
@@ -82,7 +89,9 @@ public class VideoService {
     }
 
     /**
-     * US-08: one page of the videos matching {@code query}, most relevant first. A blank query is not an error: it
+     * US-08: one page of the videos matching {@code query}, most relevant first. Every word of the query must appear
+     * in the title, a tag, the author, the category or the description, in any order (see
+     * {@code VideoSearchRepositoryImpl} for the ranking). A blank query is not an error: it
      * returns the whole list, as {@link #getVideos(int, int)} (team decision for the empty search).
      * The pages are cached by page, size and trimmed query (a blank query shares the key of the list).
      */
@@ -95,9 +104,22 @@ public class VideoService {
         }
 
         // The ORDER BY of the query already ranks the results, so the page request is unsorted
-        String text = escapeLike(query.trim());
-        return PageResponse.from(videoRepository.search(text, text + "%", "%" + text + "%", PageRequest.of(page, size))
+        String phrase = query.trim();
+        return PageResponse.from(videoRepository.search(escapeLike(phrase),
+                        searchWords(phrase).stream().map(VideoService::escapeLike).toList(), PageRequest.of(page, size))
                 .map(VideoSummaryResponse::from));
+    }
+
+    /**
+     * US-08: the words of a search, each of which must appear in some field of a video: split on spaces, without
+     * repeated words (ignoring case), at most {@link #MAX_SEARCH_WORDS} so a long text cannot build a huge query.
+     */
+    static List<String> searchWords(String text) {
+        Set<String> seen = new HashSet<>();
+        return Arrays.stream(text.trim().split("\s+"))
+                .filter(word -> !word.isEmpty() && seen.add(word.toLowerCase(Locale.ROOT)))
+                .limit(MAX_SEARCH_WORDS)
+                .toList();
     }
 
     // Makes %, _ and \ typed by the user match literally instead of acting as LIKE wildcards
