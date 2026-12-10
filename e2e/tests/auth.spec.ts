@@ -100,6 +100,46 @@ test.describe("Authentication", () => {
     expect(refresh.status()).toBe(401);
   });
 
+  test("the session of a deleted account does not open a new account with the same username", async ({
+    page,
+    request,
+  }) => {
+    const user = newUser();
+    const created = await request.post(`${BACKEND_URL}/api/auth/register`, {
+      data: user,
+    });
+    expect(created.status()).toBe(201);
+    const oldSession = await created.json();
+
+    const deleted = await request.delete(`${BACKEND_URL}/api/account`, {
+      headers: { Authorization: `Bearer ${oldSession.token}` },
+      data: { password: user.password },
+    });
+    expect(deleted.ok()).toBeTruthy();
+    // Another person registers the same username: same token version as the old tokens, but another account
+    const reused = await request.post(`${BACKEND_URL}/api/auth/register`, {
+      data: { ...user, email: `new-${user.email}` },
+    });
+    expect(reused.status()).toBe(201);
+
+    const me = await request.get(`${BACKEND_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${oldSession.token}` },
+    });
+    expect(me.status()).toBe(401);
+    const refresh = await request.post(`${BACKEND_URL}/api/auth/refresh`, {
+      data: { refreshToken: oldSession.refreshToken },
+    });
+    expect(refresh.status()).toBe(401);
+
+    // A browser that kept the old session is logged out instead of entering the new account
+    await storeSession(page, oldSession);
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Log in", exact: true }),
+    ).toBeVisible();
+    await expect(userMenu(page, user.username)).toBeHidden();
+  });
+
   test("an invalid email and a short password show errors and create no account", async ({
     page,
     request,
