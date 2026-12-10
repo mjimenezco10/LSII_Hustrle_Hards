@@ -29,7 +29,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const token = session?.token;
   const refreshToken = session?.refreshToken;
 
-  const logout = useCallback(() => setSession(null), []);
+  // Ends the session in the browser only: used when the backend already rejected it or it expired
+  const endSession = useCallback(() => setSession(null), []);
+
+  // US-02: the backend revokes the tokens before they are discarded here. A failure (backend unreachable, token
+  // already rejected) must not keep the user logged in
+  const logout = useCallback(async () => {
+    if (token) {
+      try {
+        await authApi.logout(token);
+      } catch {
+        // The session is forgotten anyway
+      }
+    }
+    endSession();
+  }, [token, endSession]);
 
   const updateSession = useCallback((next: Session) => setSession(next), []);
 
@@ -86,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const renew = () => {
       if (!refreshToken || isTokenExpired(refreshToken)) {
-        logout();
+        endSession();
         return;
       }
       authApi
@@ -96,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         .catch((error: unknown) => {
           if (cancelled) return;
-          if (authApi.isUnauthorized(error)) logout();
+          if (authApi.isUnauthorized(error)) endSession();
           // Backend unreachable: try again later
           else timer = setTimeout(renew, REFRESH_RETRY_MS);
         });
@@ -117,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [token, refreshToken, logout]);
+  }, [token, refreshToken, endSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ user: session?.user ?? null, login, register, loginWithGoogle, logout, updateSession }),

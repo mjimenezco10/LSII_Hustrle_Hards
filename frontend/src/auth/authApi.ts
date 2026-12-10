@@ -74,6 +74,14 @@ export async function fetchGoogleClientId(): Promise<string> {
   return response.data?.clientId ?? '';
 }
 
+/**
+ * Logs out on the server (`POST /api/auth/logout`): the backend revokes every access and refresh token of the user,
+ * so the token stops working even if a copy of it was kept somewhere.
+ */
+export async function logout(token: string): Promise<void> {
+  await axios.post(`${authUrl()}/logout`, null, { headers: { Authorization: `Bearer ${token}` } });
+}
+
 /** Reads the user of a token (`GET /api/auth/me`). */
 export async function fetchCurrentUser(token: string): Promise<User> {
   const response = await axios.get<User>(`${authUrl()}/me`, {
