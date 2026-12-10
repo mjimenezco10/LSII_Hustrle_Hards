@@ -54,6 +54,33 @@ test.describe('Upload a video', () => {
     await expect(page.getByRole('button', { name: 'Publish' })).toBeHidden();
   });
 
+  test('a thumbnail whose content is not an image is rejected and nothing is published', async ({
+    page,
+    request,
+  }) => {
+    await loginAsNewUser(page, request);
+    const title = `E2E fake thumbnail ${Date.now()}`;
+    await page.goto('/upload');
+
+    await page.getByLabel('Select video file').setInputFiles(SAMPLE_VIDEO);
+    await page.getByLabel('Title (required)').fill(title);
+    // The page only checks the type of the image; the backend checks its real content
+    await page.getByLabel('Upload thumbnail image').setInputFiles({
+      name: 'frame.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('not an image'),
+    });
+    await page.getByRole('button', { name: 'Publish' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'The content of the thumbnail does not match its format (JPG, PNG or WebP)'
+    );
+    await expect(page).toHaveURL(/\/upload$/);
+    const search = await request.get(`${BACKEND_URL}/api/videos`, { params: { q: title } });
+    const titles = ((await search.json()).content as { title: string }[]).map((video) => video.title);
+    expect(titles).not.toContain(title);
+  });
+
   // The browser cannot read a fake video, so only a client that calls the API directly can send one: the backend
   // checks the real content (magic bytes) and publishes nothing
   test('the API rejects a file sent as MP4 whose content is not a video', async ({ request }) => {
