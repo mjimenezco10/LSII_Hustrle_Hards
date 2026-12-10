@@ -57,6 +57,19 @@ for (const theme of THEMES) {
 
       await page.getByRole('button', { name: 'Register', exact: true }).click();
       await expectNoViolations(page, page.getByRole('heading', { name: 'Create account' }));
+
+      // HH-109: the register form with an error on every field, each one linked to its input
+      await page.getByRole('button', { name: 'Register', exact: true }).click();
+      for (const [label, error] of [
+        ['Username', 'Username is required'],
+        ['Email', 'Email is required'],
+        ['Password', 'Password is required'],
+      ]) {
+        const input = page.getByLabel(label, { exact: true });
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        await expect(input).toHaveAccessibleDescription(error);
+      }
+      await expectNoViolations(page, page.getByText('Password is required'));
     });
 
     test('the pages of a logged-in user have no WCAG 2.1 AA violations', async ({ page, request }) => {
