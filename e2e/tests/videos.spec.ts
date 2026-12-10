@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { expectVideoToPlay, findInVideoGrid, openVideoFromSearch, SEED_VIDEOS } from './support';
+import {
+  expectVideoToPlay,
+  findInVideoGrid,
+  openVideoFromSearch,
+  registerNewUser,
+  SEED_VIDEOS,
+  uploadVideoAs,
+} from './support';
 
 test.describe('Browse, search and play videos', () => {
   test('the home page lists the videos of the store', async ({ page }) => {
@@ -21,6 +28,41 @@ test.describe('Browse, search and play videos', () => {
     // The back button returns to the full list
     await page.goBack();
     await findInVideoGrid(page, SEED_VIDEOS.city);
+  });
+
+  test('every word of a search is found, in any order and in different fields', async ({ page }) => {
+    // "walk" and "city" are in the title, "night" in the title and the description, in another order
+    await page.goto('/?q=walk%20night%20city');
+
+    const results = page.getByRole('list', { name: 'Results for "walk night city"' });
+    await expect(results.getByRole('link', { name: SEED_VIDEOS.city })).toBeVisible();
+    await expect(results.getByRole('link', { name: SEED_VIDEOS.mountain })).toBeHidden();
+  });
+
+  test('a video is found by one of its tags', async ({ page, request }) => {
+    const uploader = await registerNewUser(request);
+    const tag = `e2etag${Date.now().toString(36)}`;
+    const title = `Tagged video ${tag.slice(-6)}`;
+    await uploadVideoAs(request, uploader, title, { tags: ['holidays', tag] });
+
+    await page.goto('/');
+    await page.getByRole('combobox', { name: 'Search videos' }).fill(tag);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+
+    const results = page.getByRole('list', { name: `Results for "${tag}"` });
+    await expect(results.getByRole('link', { name: title })).toBeVisible();
+    await expect(results.getByRole('listitem')).toHaveCount(1);
+  });
+
+  test('an empty search shows the whole list without an error', async ({ page }) => {
+    await page.goto('/?q=mountain');
+    const search = page.getByRole('combobox', { name: 'Search videos' });
+    await search.fill('   ');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+
+    await findInVideoGrid(page, SEED_VIDEOS.city);
+    await findInVideoGrid(page, SEED_VIDEOS.mountain);
+    await expect(page.getByRole('alert')).toBeHidden();
   });
 
   test('typing suggests titles and choosing one searches it', async ({ page }) => {
