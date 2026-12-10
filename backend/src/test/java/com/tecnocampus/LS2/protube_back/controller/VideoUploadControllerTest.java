@@ -112,7 +112,9 @@ class VideoUploadControllerTest {
     }
 
     private static MockMultipartFile thumbnail() {
-        return new MockMultipartFile("thumbnail", "frame.jpg", "image/jpeg", new byte[]{4, 5});
+        // Smallest valid JPEG header
+        return new MockMultipartFile("thumbnail", "frame.jpg", "image/jpeg",
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 4, 5});
     }
 
     private MockMultipartHttpServletRequestBuilder upload() {
@@ -200,6 +202,21 @@ class VideoUploadControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.video")
                         .value("The content of the video does not match its format (MP4 or WebM)"));
         // Nothing is published and no file is written to the store
+        assertEquals(videosBefore, videoRepository.count());
+        assertEquals(filesBefore, storedFiles());
+    }
+
+    @Test
+    void rejectsAThumbnailWhoseContentIsNotAnImage() throws Exception {
+        MockMultipartFile fake = new MockMultipartFile("thumbnail", "frame.png", "image/png",
+                "This is not an image".getBytes(StandardCharsets.UTF_8));
+        long videosBefore = videoRepository.count();
+        long filesBefore = storedFiles();
+
+        mockMvc.perform(upload().file(metadata(METADATA)).file(video()).file(fake))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.thumbnail")
+                        .value("The content of the thumbnail does not match its format (JPG, PNG or WebP)"));
         assertEquals(videosBefore, videoRepository.count());
         assertEquals(filesBefore, storedFiles());
     }

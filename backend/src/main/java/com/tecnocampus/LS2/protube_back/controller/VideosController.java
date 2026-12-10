@@ -117,15 +117,16 @@ public class VideosController {
     /**
      * US-06: publishes a video as the logged-in user. Multipart request with the parts {@code metadata} (JSON),
      * {@code video} and {@code thumbnail}. Answers 201 with the new video, 400 for invalid data or files (also when the
-     * content of the video is not of its declared format), 401 without a valid token and 413 if the files are too big.
+     * content of a file is not of its declared format), 401 without a valid token and 413 if the files are too big.
      */
     @Operation(summary = "Upload a video",
             description = "Multipart request with the parts `metadata` (JSON), `video` (MP4 or WebM) and `thumbnail` "
-                    + "(JPG, PNG or WebP). The content of the video must match its Content-Type: an MP4 must have "
-                    + "`ftyp` at bytes 4-8 and a WebM must start with the EBML header `1A 45 DF A3`.")
+                    + "(JPG, PNG or WebP). The content of each file must match its Content-Type (magic bytes): an "
+                    + "MP4 has `ftyp` at bytes 4-8, a WebM starts with `1A 45 DF A3`, a PNG with `89 50 4E 47`, a "
+                    + "JPEG with `FF D8 FF` and a WebP is `RIFF....WEBP`.")
     @ApiResponse(responseCode = "201", description = "The new video")
     @ApiResponse(responseCode = "400",
-            description = "Invalid data or files, e.g. an unsupported format or a video whose content is not MP4/WebM")
+            description = "Invalid data or files, e.g. an unsupported format or a file whose content is not that format")
     @ApiResponse(responseCode = "401", description = "Missing or expired token")
     @ApiResponse(responseCode = "413", description = "The files are too big")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

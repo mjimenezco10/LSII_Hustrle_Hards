@@ -19,6 +19,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -48,7 +49,10 @@ class VideoUploadServiceTest {
     // Smallest valid headers: an MP4 starts with the size of its "ftyp" box and the box type, a WebM with the EBML id
     private static final byte[] VIDEO_BYTES = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 1, 2};
     private static final byte[] WEBM_BYTES = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 1, 2, 3};
-    private static final byte[] IMAGE_BYTES = {9, 8, 7};
+    // Smallest valid image headers: JPEG, PNG and WebP (a RIFF container with "WEBP" at bytes 8-12)
+    private static final byte[] IMAGE_BYTES = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 9, 8, 7};
+    private static final byte[] PNG_BYTES = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    private static final byte[] WEBP_BYTES = {'R', 'I', 'F', 'F', 0x24, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P'};
 
     @Mock
     VideoRepository videoRepository;
@@ -129,7 +133,7 @@ class VideoUploadServiceTest {
 
         VideoDetailResponse response = service.upload("alice", request(null),
                 new MockMultipartFile("video", "clip.webm", "video/webm", WEBM_BYTES),
-                new MockMultipartFile("thumbnail", "frame.png", "image/png", IMAGE_BYTES));
+                new MockMultipartFile("thumbnail", "frame.png", "image/png", PNG_BYTES));
 
         assertTrue(response.videoUrl().endsWith(".webm"));
         assertTrue(response.thumbnailUrl().endsWith("-thumbnail.png"));
@@ -205,11 +209,61 @@ class VideoUploadServiceTest {
     }
 
     @Test
-    void acceptsTheSmallestMp4AndWebmHeaders() {
-        assertTrue(VideoUploadService.hasVideoSignature(new byte[]{0, 0, 0, 0x20, 'f', 't', 'y', 'p'}, "mp4"));
-        assertTrue(VideoUploadService.hasVideoSignature(new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3}, "webm"));
-        assertFalse(VideoUploadService.hasVideoSignature(new byte[]{0x1A, 0x45, (byte) 0xDF}, "webm"));
-        assertFalse(VideoUploadService.hasVideoSignature(new byte[0], "mp4"));
+    void acceptsTheSmallestHeaderOfEachFormat() {
+        assertTrue(VideoUploadService.hasSignature(new byte[]{0, 0, 0, 0x20, 'f', 't', 'y', 'p'}, "mp4"));
+        assertTrue(VideoUploadService.hasSignature(new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3}, "webm"));
+        assertTrue(VideoUploadService.hasSignature(new byte[]{(byte) 0x89, 'P', 'N', 'G'}, "png"));
+        assertTrue(VideoUploadService.hasSignature(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}, "jpg"));
+        assertTrue(VideoUploadService.hasSignature(WEBP_BYTES, "webp"));
+    }
+
+    @Test
+    void rejectsHeadersThatAreTooShortOrDifferent() {
+        assertFalse(VideoUploadService.hasSignature(new byte[]{0x1A, 0x45, (byte) 0xDF}, "webm"));
+        assertFalse(VideoUploadService.hasSignature(new byte[0], "mp4"));
+        // A RIFF file that is not a WebP, e.g. a WAV sound
+        assertFalse(VideoUploadService.hasSignature(new byte[]{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'},
+                "webp"));
+        assertFalse(VideoUploadService.hasSignature(new byte[]{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E'}, "webp"));
+    }
+
+    private void assertRejectedThumbnail(MockMultipartFile thumbnail) throws IOException {
+        InvalidUploadException e = assertThrows(InvalidUploadException.class,
+                () -> service.upload("alice", request(List.of()), video(), thumbnail));
+
+        assertEquals("thumbnail", e.getField());
+        assertEquals("error.upload.thumbnail.content", e.getMessageKey());
+        assertEquals("The content of the thumbnail does not match its format (JPG, PNG or WebP)", e.getMessage());
+        verify(videoRepository, never()).saveAndFlush(any());
+        assertTrue(storedFiles().isEmpty());
+    }
+
+    @Test
+    void rejectsATextFileRenamedToPng() throws IOException {
+        byte[] text = "not an image".getBytes(StandardCharsets.UTF_8);
+
+        assertRejectedThumbnail(new MockMultipartFile("thumbnail", "frame.png", "image/png", text));
+    }
+
+    @Test
+    void rejectsAPngDeclaredAsJpeg() throws IOException {
+        assertRejectedThumbnail(new MockMultipartFile("thumbnail", "frame.jpg", "image/jpeg", PNG_BYTES));
+    }
+
+    @Test
+    void rejectsAJpegDeclaredAsWebp() throws IOException {
+        assertRejectedThumbnail(new MockMultipartFile("thumbnail", "frame.webp", "image/webp", IMAGE_BYTES));
+    }
+
+    @Test
+    void acceptsAWebpThumbnail() {
+        givenUser();
+        when(videoRepository.saveAndFlush(any(Video.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VideoDetailResponse response = service.upload("alice", request(List.of()), video(),
+                new MockMultipartFile("thumbnail", "frame.webp", "image/webp", WEBP_BYTES));
+
+        assertTrue(response.thumbnailUrl().endsWith("-thumbnail.webp"));
     }
 
     @Test
@@ -283,6 +337,7 @@ class VideoUploadServiceTest {
         when(thumbnail.isEmpty()).thenReturn(false);
         when(thumbnail.getContentType()).thenReturn("image/jpeg");
         when(thumbnail.getSize()).thenReturn(10L);
+        when(thumbnail.getInputStream()).thenReturn(new ByteArrayInputStream(IMAGE_BYTES));
         doThrow(new IOException("disk full")).when(thumbnail).transferTo(any(Path.class));
 
         assertThrows(VideoStorageException.class,
