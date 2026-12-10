@@ -266,10 +266,8 @@ test.describe("Authentication", () => {
     expect(created.status()).toBe(201);
     const session = await created.json();
     // Same session, but its access token expired a minute ago
-    await storeSession(page, {
-      ...session,
-      token: fakeToken(user.username, -60),
-    });
+    const expiredToken = fakeToken(user.username, -60);
+    await storeSession(page, { ...session, token: expiredToken });
 
     const renewal = page.waitForResponse((response) =>
       response.url().endsWith("/api/auth/refresh"),
@@ -278,12 +276,22 @@ test.describe("Authentication", () => {
 
     expect((await renewal).status()).toBe(200);
     await expect(userMenu(page, user.username)).toBeVisible();
+    // The response arrives before the app saves the new session (a React effect), so wait until the stored token is
+    // no longer the expired one (HH-111)
+    const storedToken = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("protube.session") ?? "null")
+            ?.token as string | undefined,
+      );
+    await expect
+      .poll(storedToken, {
+        message: "the renewed token should be stored",
+      })
+      .not.toBe(expiredToken);
     // The stored session now has a new access token that the backend accepts
-    const stored = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem("protube.session") ?? "null"),
-    );
     const me = await request.get(`${BACKEND_URL}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${stored.token}` },
+      headers: { Authorization: `Bearer ${await storedToken()}` },
     });
     expect(me.status()).toBe(200);
   });
