@@ -54,6 +54,38 @@ test.describe('Browse, search and play videos', () => {
     await expect(results.getByRole('listitem')).toHaveCount(1);
   });
 
+  // US-04: a list bigger than one page (12 videos) loads the next page without errors. The videos share a word unique
+  // to this test, so searching it lists only them even while other tests upload videos in parallel.
+  test('a list bigger than one page loads the second page with other videos', async ({ page, request }) => {
+    const uploader = await registerNewUser(request);
+    const word = `e2epage${Date.now().toString(36)}`;
+    const titles = Array.from(
+      { length: 13 },
+      (_, index) => `Paged video ${word} ${String(index + 1).padStart(2, '0')}`
+    );
+    await Promise.all(titles.map((title) => uploadVideoAs(request, uploader, title)));
+
+    await page.goto('/');
+    await page.getByRole('combobox', { name: 'Search videos' }).fill(word);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+
+    // First page: 12 of the 13 videos, and a button for the rest
+    const videos = page.getByRole('list', { name: `Results for "${word}"` }).getByRole('link', { name: word });
+    await expect(videos).toHaveCount(12);
+    const firstPage = await videos.allInnerTexts();
+
+    await page.getByRole('button', { name: 'Load more' }).click();
+
+    // Second page: the missing video is added below the first page, without an error, and there is nothing more
+    await expect(videos).toHaveCount(13);
+    await expect(page.getByRole('alert')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Load more' })).toBeHidden();
+    const shown = (await videos.allInnerTexts()).map((text) => text.trim());
+    const secondPage = shown.filter((title) => !firstPage.map((text) => text.trim()).includes(title));
+    expect(secondPage).toHaveLength(1);
+    expect([...shown].sort()).toEqual(titles);
+  });
+
   test('an empty search shows the whole list without an error', async ({ page }) => {
     await page.goto('/?q=mountain');
     const search = page.getByRole('combobox', { name: 'Search videos' });
