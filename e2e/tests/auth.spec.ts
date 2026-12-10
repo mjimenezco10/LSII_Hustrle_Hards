@@ -59,6 +59,63 @@ test.describe("Authentication", () => {
     await expect(userMenu(page, user.username)).toBeVisible();
   });
 
+  test("an invalid email and a short password show errors and create no account", async ({
+    page,
+    request,
+  }) => {
+    const user = newUser();
+    const registerRequests: string[] = [];
+    page.on("request", (sent) => {
+      if (sent.url().endsWith("/api/auth/register")) registerRequests.push(sent.url());
+    });
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+    await page.getByLabel("Username").fill(user.username);
+    await page.getByLabel("Email").fill("not-an-email");
+    await page.getByLabel("Password", { exact: true }).fill("short");
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+
+    await expect(page.getByText("Email is not valid")).toBeVisible();
+    await expect(
+      page.getByText("Password must be between 8 and 72 characters"),
+    ).toBeVisible();
+    // Still on the registration form, logged out
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole("heading", { name: "Create account" }),
+    ).toBeVisible();
+    await expect(userMenu(page, user.username)).toBeHidden();
+    expect(registerRequests).toEqual([]);
+
+    // No account was created: those details cannot log in
+    const login = await request.post(`${BACKEND_URL}/api/auth/login`, {
+      data: { username: user.username, password: "short" },
+    });
+    expect(login.status()).toBe(401);
+  });
+
+  test("the backend also rejects an invalid email and a short password", async ({
+    request,
+  }) => {
+    const user = newUser();
+
+    const registered = await request.post(`${BACKEND_URL}/api/auth/register`, {
+      data: { username: user.username, email: "not-an-email", password: "short" },
+    });
+
+    expect(registered.status()).toBe(400);
+    const body = await registered.json();
+    expect(body.fieldErrors).toMatchObject({
+      email: "Email is not valid",
+      password: "Password must be between 8 and 72 characters",
+    });
+    const login = await request.post(`${BACKEND_URL}/api/auth/login`, {
+      data: { username: user.username, password: "short" },
+    });
+    expect(login.status()).toBe(401);
+  });
+
   test("a wrong password is rejected", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Username").fill("nobody_e2e");
