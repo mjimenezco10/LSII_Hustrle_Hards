@@ -196,7 +196,7 @@ describe('SearchBar', () => {
 
     expect(screen.getByRole('combobox', { name: 'Cerca vídeos' })).toHaveAttribute(
       'placeholder',
-      'Cerca per títol, autor o descripció'
+      'Cerca per títol, etiquetes, categoria, autor o descripció'
     );
     expect(screen.getByRole('button', { name: 'Cerca' })).toBeInTheDocument();
     localStorage.clear();

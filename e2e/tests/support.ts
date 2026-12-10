@@ -53,10 +53,18 @@ export async function loginAsNewUser(page: Page, request: APIRequestContext): Pr
   return { ...user, token: session.token };
 }
 
+/** Optional metadata of a video uploaded with {@link uploadVideoAs}. */
+export type VideoDetails = { tags?: string[]; category?: string | null };
+
 /**
  * Uploads a video as the given user through the API, for tests whose subject is not the upload. Returns its id.
  */
-export async function uploadVideoAs(request: APIRequestContext, user: RegisteredUser, title: string): Promise<number> {
+export async function uploadVideoAs(
+  request: APIRequestContext,
+  user: RegisteredUser,
+  title: string,
+  { tags = [], category = null }: VideoDetails = {}
+): Promise<number> {
   const uploaded = await request.post(`${BACKEND_URL}/api/videos`, {
     headers: { Authorization: `Bearer ${user.token}` },
     multipart: {
@@ -64,7 +72,7 @@ export async function uploadVideoAs(request: APIRequestContext, user: Registered
         name: 'metadata.json',
         mimeType: 'application/json',
         buffer: Buffer.from(
-          JSON.stringify({ title, description: '', tags: [], category: null, ageRestricted: false, durationSeconds: 1 })
+          JSON.stringify({ title, description: '', tags, category, ageRestricted: false, durationSeconds: 1 })
         ),
       },
       video: {

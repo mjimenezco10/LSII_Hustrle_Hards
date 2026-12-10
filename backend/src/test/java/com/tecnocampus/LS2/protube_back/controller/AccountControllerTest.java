@@ -185,6 +185,20 @@ class AccountControllerTest {
     }
 
     @Test
+    void changePasswordRevokesTheOldSessionsAndKeepsTheNewOne() throws Exception {
+        String oldToken = register("alice", "alice@mail.com");
+
+        String newToken = tokenOf(change("password", oldToken,
+                "{\"currentPassword\": \"password123\", \"newPassword\": \"new-password-1\"}")
+                .andExpect(status().isOk()));
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void changePasswordLetsTheUserLogInWithTheNewOne() throws Exception {
         String token = register("alice", "alice@mail.com");
 

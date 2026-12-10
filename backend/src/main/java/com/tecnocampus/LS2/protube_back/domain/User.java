@@ -39,6 +39,11 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt;
 
+    // US-02: copied into every session token (claim "ver"). Increasing it revokes every token issued before (logout,
+    // password change). The default fills the rows that existed before this column
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long tokenVersion;
+
     // US-03: public profile. All optional, so the rows that existed before these columns stay valid
     @Column(length = 500)
     private String description;
@@ -113,9 +118,26 @@ public class User {
         this.email = email;
     }
 
+    /**
+     * Also revokes every session of the user (see {@link #revokeTokens()}), so whoever knew the old password loses
+     * access. The caller gives a new session to the device that made the change.
+     */
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
         this.passwordSet = true;
+        revokeTokens();
+    }
+
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
+    /**
+     * US-02: invalidates every access and refresh token issued to this user until now, on every device. Tokens issued
+     * after the call carry the new version and are accepted.
+     */
+    public void revokeTokens() {
+        tokenVersion++;
     }
 
     public String getDescription() {

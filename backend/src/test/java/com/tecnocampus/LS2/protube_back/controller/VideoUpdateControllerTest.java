@@ -74,7 +74,7 @@ class VideoUpdateControllerTest {
 
     private MockHttpServletRequestBuilder update(Long id, String username, String body) {
         return put("/api/videos/" + id)
-                .header("Authorization", "Bearer " + jwtService.generateToken(username))
+                .header("Authorization", "Bearer " + jwtService.generateToken(username, 0))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
     }
