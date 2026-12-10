@@ -1,6 +1,8 @@
 package com.tecnocampus.LS2.protube_back.services;
 
 import com.tecnocampus.LS2.protube_back.storage.LocalMediaStorage;
+import com.tecnocampus.LS2.protube_back.storage.MediaCleanupEvent;
+import com.tecnocampus.LS2.protube_back.storage.MediaCleanupListener;
 import com.tecnocampus.LS2.protube_back.controller.dto.UploadVideoRequest;
 import com.tecnocampus.LS2.protube_back.controller.dto.VideoDetailResponse;
 import com.tecnocampus.LS2.protube_back.domain.User;
@@ -26,6 +28,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -64,10 +67,27 @@ class VideoUploadServiceTest {
     Path storeDir;
 
     VideoUploadService service;
+    MediaCleanupListener listener;
+    // Events published by the service; the tests end the "transaction" by handing them to the listener
+    List<MediaCleanupEvent> events;
 
     @BeforeEach
     void setUp() {
-        service = new VideoUploadService(videoRepository, userRepository, new LocalMediaStorage(storeDir));
+        LocalMediaStorage storage = new LocalMediaStorage(storeDir);
+        listener = new MediaCleanupListener(storage);
+        events = new ArrayList<>();
+        service = new VideoUploadService(videoRepository, userRepository, storage,
+                event -> events.add((MediaCleanupEvent) event));
+    }
+
+    /** What Spring does after a rollback: MediaCleanupListener.onRollback for each published event. */
+    private void rollBack() {
+        events.forEach(listener::onRollback);
+    }
+
+    /** What Spring does after a commit: MediaCleanupListener.onCommit for each published event. */
+    private void commit() {
+        events.forEach(listener::onCommit);
     }
 
     private static UploadVideoRequest request(List<String> tags) {
@@ -318,6 +338,30 @@ class VideoUploadServiceTest {
     }
 
     @Test
+    void asksToDeleteBothNewFilesIfTheTransactionRollsBack() {
+        givenUser();
+        when(videoRepository.saveAndFlush(any(Video.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.upload("alice", request(List.of()), video(), thumbnail());
+
+        ArgumentCaptor<Video> saved = ArgumentCaptor.forClass(Video.class);
+        verify(videoRepository).saveAndFlush(saved.capture());
+        assertEquals(List.of(new MediaCleanupEvent(List.of(),
+                List.of(saved.getValue().getVideoFile(), saved.getValue().getThumbnailFile()))), events);
+    }
+
+    @Test
+    void keepsTheFilesWhenTheTransactionCommits() throws IOException {
+        givenUser();
+        when(videoRepository.saveAndFlush(any(Video.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.upload("alice", request(List.of()), video(), thumbnail());
+        commit();
+
+        assertEquals(2, storedFiles().size());
+    }
+
+    @Test
     void deletesTheFilesWhenTheVideoCannotBeSaved() throws IOException {
         givenUser();
         DataIntegrityViolationException failure = new DataIntegrityViolationException("boom");
@@ -325,9 +369,20 @@ class VideoUploadServiceTest {
 
         DataIntegrityViolationException thrown = assertThrows(DataIntegrityViolationException.class,
                 () -> service.upload("alice", request(List.of()), video(), thumbnail()));
+        // Not deleted directly: the files wait for the end of the transaction
+        assertEquals(2, storedFiles().size());
+        rollBack();
 
         assertSame(failure, thrown);
         assertTrue(storedFiles().isEmpty());
+    }
+
+    @Test
+    void publishesNothingWhenTheUploadIsRejectedBeforeWritingFiles() {
+        assertThrows(InvalidUploadException.class, () -> service.upload("alice", request(List.of()),
+                new MockMultipartFile("video", "clip.avi", "video/x-msvideo", VIDEO_BYTES), thumbnail()));
+
+        assertTrue(events.isEmpty());
     }
 
     @Test
@@ -342,6 +397,9 @@ class VideoUploadServiceTest {
 
         assertThrows(VideoStorageException.class,
                 () -> service.upload("alice", request(List.of()), video(), thumbnail));
+        // The video was written before the thumbnail failed
+        assertEquals(1, storedFiles().size());
+        rollBack();
 
         assertTrue(storedFiles().isEmpty());
         verify(videoRepository, never()).saveAndFlush(any());

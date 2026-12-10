@@ -6,8 +6,10 @@ import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.domain.Video;
 import com.tecnocampus.LS2.protube_back.repository.UserRepository;
 import com.tecnocampus.LS2.protube_back.repository.VideoRepository;
+import com.tecnocampus.LS2.protube_back.storage.MediaCleanupEvent;
 import com.tecnocampus.LS2.protube_back.storage.MediaStorage;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,7 +26,9 @@ import java.util.UUID;
 
 /**
  * US-06: stores an uploaded video and its thumbnail in the media storage and adds the video to the catalog.
- * Either everything is saved or nothing is: if any step fails, the files already written are deleted.
+ * Either everything is saved or nothing is: the upload publishes a {@link MediaCleanupEvent} with the keys of the new
+ * files, and {@code MediaCleanupListener} deletes them if the transaction rolls back (Observer pattern, see
+ * docs/adr/0003-observer-media-cleanup.md). Files are never deleted directly here.
  */
 @Service
 public class VideoUploadService {
@@ -48,16 +52,19 @@ public class VideoUploadService {
     private final VideoRepository videoRepository;
     private final UserRepository userRepository;
     private final MediaStorage mediaStorage;
+    private final ApplicationEventPublisher events;
 
     public VideoUploadService(VideoRepository videoRepository, UserRepository userRepository,
-                              MediaStorage mediaStorage) {
+                              MediaStorage mediaStorage, ApplicationEventPublisher events) {
         this.videoRepository = videoRepository;
         this.userRepository = userRepository;
         this.mediaStorage = mediaStorage;
+        this.events = events;
     }
 
     /**
-     * Publishes the video as {@code username}, dated now.
+     * Publishes the video as {@code username}, dated now. The new files are deleted if the transaction rolls back
+     * ({@link MediaCleanupEvent}); every exception below is unchecked, so all of them roll it back.
      *
      * @throws InvalidUploadException     if a file is missing, empty, too big or of an unsupported format, or if the
      *                                    content of a file does not match its declared format
@@ -85,26 +92,25 @@ public class VideoUploadService {
         String storeId = "upload-" + UUID.randomUUID();
         String videoKey = storeId + "." + videoExtension;
         String thumbnailKey = storeId + "-thumbnail." + thumbnailExtension;
+        // Published before writing anything: if the transaction rolls back for any reason (a file that cannot be
+        // written, a database error, a failed commit), MediaCleanupListener deletes both files (ADR-0003)
+        events.publishEvent(new MediaCleanupEvent(List.of(), List.of(videoKey, thumbnailKey)));
         try {
             mediaStorage.save(videoKey, videoFile);
             mediaStorage.save(thumbnailKey, thumbnailFile);
-
-            Video video = new Video(storeId, request.title().trim(), blankToNull(request.description()),
-                    uploader.getUsername(), request.durationSeconds(), request.width(), request.height(),
-                    Instant.now(), videoKey, thumbnailKey);
-            video.setTags(VideoTags.normalize(request.tags()));
-            video.setCategory(request.category());
-            video.setAgeRestricted(request.ageRestricted());
-            video.setUploader(uploader);
-            // saveAndFlush so a database error happens here, while the files can still be deleted
-            return VideoDetailResponse.from(videoRepository.saveAndFlush(video));
         } catch (IOException e) {
-            deleteQuietly(videoKey, thumbnailKey);
             throw new VideoStorageException(e);
-        } catch (RuntimeException e) {
-            deleteQuietly(videoKey, thumbnailKey);
-            throw e;
         }
+
+        Video video = new Video(storeId, request.title().trim(), blankToNull(request.description()),
+                uploader.getUsername(), request.durationSeconds(), request.width(), request.height(),
+                Instant.now(), videoKey, thumbnailKey);
+        video.setTags(VideoTags.normalize(request.tags()));
+        video.setCategory(request.category());
+        video.setAgeRestricted(request.ageRestricted());
+        video.setUploader(uploader);
+        // saveAndFlush so a database error is thrown here, inside the method, and not only when committing
+        return VideoDetailResponse.from(videoRepository.saveAndFlush(video));
     }
 
     private static String extensionOf(MultipartFile file, Map<String, String> allowedTypes, String field,
@@ -170,11 +176,5 @@ public class VideoUploadService {
 
     private static String blankToNull(String text) {
         return text == null || text.isBlank() ? null : text.strip();
-    }
-
-    private void deleteQuietly(String... keys) {
-        for (String key : keys) {
-            mediaStorage.deleteQuietly(key);
-        }
     }
 }

@@ -1,6 +1,7 @@
 # ADR 0003 — Observer: delete unused media files when the transaction ends
 
-**Status:** Accepted (Jira HH-93)
+**Status:** Accepted (Jira HH-93). Updated in HH-104: `VideoUploadService` also publishes the event (same decision,
+one more publisher).
 
 ## Context
 
@@ -8,12 +9,14 @@ Files and database rows cannot be changed atomically. When a transaction replace
 
 * the **old** file (old avatar, files of a deleted account) may only be deleted **after the commit**: if the
   transaction rolls back, the database still points to it;
-* a **new** file already written (new avatar) must be deleted **if the transaction rolls back**, or it stays in the
-  storage forever.
+* a **new** file already written (new avatar, uploaded video and thumbnail) must be deleted **if the transaction rolls
+  back**, or it stays in the storage forever.
 
 `ProfileService` and `AccountDeletionService` each solved this with their own copy of hand-written
 `TransactionSynchronizationManager` code (`afterTransaction`, `afterCommit`), mixing transaction plumbing with
-business logic, and their unit tests had to drive Spring's synchronisation by hand.
+business logic, and their unit tests had to drive Spring's synchronisation by hand. `VideoUploadService` deleted its
+new files directly in `try/catch` blocks, so a rollback that happened after the method returned (a failed commit) left
+orphan files.
 
 ## Decision
 
@@ -46,11 +49,18 @@ Apply the **Observer** pattern with Spring application events:
 * The listener runs synchronously after the transaction, so a slow storage delays the response a little; it could
   become `@Async` later. Failed deletions are only logged (`MediaStorage.deleteQuietly`): an orphan file wastes space
   but never breaks the app.
-* `VideoUploadService` keeps its own `try/catch` cleanup, because it deletes its new files as soon as the upload fails,
-  inside the method; it could move to the same event in the future.
+* Every service that writes or removes media files publishes the event: `ProfileService` (avatar),
+  `AccountDeletionService` (files of the account) and `VideoUploadService` (uploaded video and thumbnail). No service
+  deletes files directly.
+* A publisher of new files sends the event **before** writing them, so a failure while writing the second file also
+  deletes the first one. Deleting a key that was never written is harmless (`deleteQuietly`).
+* The cleanup depends on the rollback, so the publishing method must be `@Transactional` and fail with unchecked
+  exceptions (checked `IOException`s are wrapped in `VideoStorageException`).
 
 ## Tests
 
 `MediaCleanupListenerTest` (real Spring transactions: commit, rollback, no transaction, null keys),
-`ProfileServiceTest` and `AccountDeletionServiceTest` (the events each change publishes, and the files deleted when the
-change counts as committed).
+`ProfileServiceTest`, `AccountDeletionServiceTest` and `VideoUploadServiceTest` (the events each change publishes,
+and the files deleted when the listener is told the change committed or rolled back), and `VideoUploadCleanupTest`
+(an upload in real transactions: files kept on commit, deleted when the database fails, when the thumbnail cannot be
+written and when the commit fails after the video was saved).
