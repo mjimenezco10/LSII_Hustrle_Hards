@@ -218,6 +218,31 @@ describe('UploadPage', () => {
     expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
   });
 
+  it('shows the error of the server about the video file next to the file', async () => {
+    const user = userEvent.setup();
+    const message = 'The content of the video does not match its format (MP4 or WebM)';
+    const response = {
+      status: 400,
+      statusText: 'Bad Request',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: { message, fieldErrors: { video: message } },
+    };
+    mockedUploadVideo.mockRejectedValue(new AxiosError('Bad Request', '400', undefined, undefined, response));
+    renderPage();
+    await chooseVideo(user);
+    await screen.findByText('2:05 · 1920×1080');
+    // No error yet: nothing describes the file
+    expect(screen.getByLabelText('Preview of your video')).not.toHaveAccessibleDescription();
+
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByLabelText('Preview of your video')).toHaveAccessibleDescription(message);
+    expect(screen.getByRole('button', { name: 'Choose another file' })).toHaveAccessibleDescription(message);
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
+  });
+
   it('asks to log in again when the session has expired', async () => {
     const user = userEvent.setup();
     const response = { status: 401, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }, data: {} };

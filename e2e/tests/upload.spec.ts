@@ -2,11 +2,41 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { BACKEND_URL } from '../env';
-import { expectVideoToPlay, loginAsNewUser, openVideoFromSearch, registerNewUser } from './support';
+import {
+  expectVideoToPlay,
+  loginAsNewUser,
+  openVideoFromSearch,
+  publishVideoTheServerRejects,
+  registerNewUser,
+  VIDEO_CONTENT_ERROR,
+} from './support';
 
 const SAMPLE_VIDEO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'upload-sample.mp4');
 
 test.describe('Upload a video', () => {
+  // The file passes every check of the page (.mp4, video/mp4, the browser can play it) and only the backend rejects it
+  test('a video that the server rejects shows its error next to the file and is not published', async ({
+    page,
+    request,
+  }) => {
+    await loginAsNewUser(page, request);
+    const title = `E2E rejected upload ${Date.now()}`;
+
+    await publishVideoTheServerRejects(page, title);
+
+    await expect(page.getByLabel('Preview of your video')).toHaveAccessibleDescription(VIDEO_CONTENT_ERROR);
+    await expect(page.getByRole('button', { name: 'Choose another file' })).toHaveAccessibleDescription(
+      VIDEO_CONTENT_ERROR
+    );
+    // The user stays on the form with their details, and nothing was published
+    await expect(page).toHaveURL(/\/upload$/);
+    await expect(page.getByLabel('Title (required)')).toHaveValue(title);
+    await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled();
+    const search = await request.get(`${BACKEND_URL}/api/videos`, { params: { q: title } });
+    const titles = ((await search.json()).content as { title: string }[]).map((video) => video.title);
+    expect(titles).not.toContain(title);
+  });
+
   test('a logged-in user uploads a video that others can find and play', async ({ page, request }) => {
     const user = await loginAsNewUser(page, request);
     const title = `E2E upload ${Date.now()}`;
@@ -54,10 +84,7 @@ test.describe('Upload a video', () => {
     await expect(page.getByRole('button', { name: 'Publish' })).toBeHidden();
   });
 
-  test('a thumbnail whose content is not an image is rejected and nothing is published', async ({
-    page,
-    request,
-  }) => {
+  test('a thumbnail whose content is not an image is rejected and nothing is published', async ({ page, request }) => {
     await loginAsNewUser(page, request);
     const title = `E2E fake thumbnail ${Date.now()}`;
     await page.goto('/upload');
