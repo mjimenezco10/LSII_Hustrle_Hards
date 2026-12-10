@@ -81,7 +81,7 @@ class AnalyticsControllerTest {
     }
 
     private MockHttpServletRequestBuilder asUser(MockHttpServletRequestBuilder request, String username) {
-        return request.header("Authorization", "Bearer " + jwtService.generateToken(username, 0));
+        return request.header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, username));
     }
 
     private void view(Long videoId, String username) throws Exception {

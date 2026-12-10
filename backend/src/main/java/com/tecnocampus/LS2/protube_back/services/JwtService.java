@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -22,15 +23,17 @@ import java.util.Optional;
  *     <li>The <b>refresh token</b> lasts much longer (days) and is only accepted by {@code POST /api/auth/refresh},
  *     which gives a new pair of tokens. So the session stays open while the user keeps coming back.</li>
  * </ul>
- * Both store the username and the token version of the user (claim "ver"); a "type" claim tells them apart, so one
- * can never be used as the other. This class only checks the signature, the expiration and the type: whether the
- * version is still the current one of the user is checked against the database by {@link SessionService} and
- * {@link AuthService#refresh(String)}.
+ * Both store the id of the user as the subject, its username (claim "username") and its token version (claim "ver");
+ * a "type" claim tells them apart, so one can never be used as the other. The subject is the id because it never
+ * changes, while the username can be changed or taken by a new account after a deletion. This class only checks the
+ * signature, the expiration, the type and that the claims are there: whether the id, username and version are still
+ * those of one user is checked against the database by {@link SessionService} and {@link AuthService#refresh(String)}.
  */
 @Service
 public class JwtService {
 
     static final String TYPE_CLAIM = "type";
+    static final String USERNAME_CLAIM = "username";
     static final String VERSION_CLAIM = "ver";
     static final String ACCESS = "access";
     static final String REFRESH = "refresh";
@@ -55,23 +58,28 @@ public class JwtService {
     }
 
     /**
+     * @param userId       id of the user ({@code User#getId()}), so the token never opens another account
      * @param tokenVersion current token version of the user ({@code User#getTokenVersion()})
      */
-    public String generateToken(String username, long tokenVersion) {
-        return build(username, tokenVersion, ACCESS, expiration);
+    public String generateToken(Long userId, String username, long tokenVersion) {
+        return build(userId, username, tokenVersion, ACCESS, expiration);
     }
 
     /**
+     * @param userId       id of the user ({@code User#getId()}), so the token never opens another account
      * @param tokenVersion current token version of the user ({@code User#getTokenVersion()})
      */
-    public String generateRefreshToken(String username, long tokenVersion) {
-        return build(username, tokenVersion, REFRESH, refreshExpiration);
+    public String generateRefreshToken(Long userId, String username, long tokenVersion) {
+        return build(userId, username, tokenVersion, REFRESH, refreshExpiration);
     }
 
-    private String build(String username, long tokenVersion, String type, Duration validity) {
+    private String build(Long userId, String username, long tokenVersion, String type, Duration validity) {
+        // Only saved users have an id: a session of an unsaved user could not be checked
+        Objects.requireNonNull(userId, "userId");
         Instant now = Instant.now();
         return Jwts.builder()
-                .subject(username)
+                .subject(userId.toString())
+                .claim(USERNAME_CLAIM, username)
                 .claim(TYPE_CLAIM, type)
                 .claim(VERSION_CLAIM, tokenVersion)
                 .issuedAt(Date.from(now))
@@ -85,9 +93,8 @@ public class JwtService {
      * a refresh token
      */
     public Optional<SessionToken> readAccessToken(String token) {
-        // Tokens issued before the "type" claim existed are access tokens
         return parse(token)
-                .filter(claims -> !REFRESH.equals(claims.get(TYPE_CLAIM, String.class)))
+                .filter(claims -> ACCESS.equals(claims.get(TYPE_CLAIM)))
                 .flatMap(JwtService::toSessionToken);
     }
 
@@ -97,21 +104,32 @@ public class JwtService {
      */
     public Optional<SessionToken> readRefreshToken(String token) {
         return parse(token)
-                .filter(claims -> REFRESH.equals(claims.get(TYPE_CLAIM, String.class)))
+                .filter(claims -> REFRESH.equals(claims.get(TYPE_CLAIM)))
                 .flatMap(JwtService::toSessionToken);
     }
 
+    // Tokens issued before HH-107 (the username as subject, no "username" claim) or with claims this class never
+    // writes are rejected: their users log in again
     private static Optional<SessionToken> toSessionToken(Claims claims) {
+        Object username = claims.get(USERNAME_CLAIM);
         Object version = claims.get(VERSION_CLAIM);
-        // Tokens issued before the "ver" claim existed belong to version 0, the version every user starts with
-        if (version == null) {
-            return Optional.of(new SessionToken(claims.getSubject(), 0));
+        Optional<Long> userId = parseId(claims.getSubject());
+        if (userId.isEmpty() || !(username instanceof String name) || !isWholeNumber(version)) {
+            return Optional.empty();
         }
-        // Any other value than a whole number is not a token issued by this class
-        if (version instanceof Integer || version instanceof Long) {
-            return Optional.of(new SessionToken(claims.getSubject(), ((Number) version).longValue()));
+        return Optional.of(new SessionToken(userId.get(), name, ((Number) version).longValue()));
+    }
+
+    private static Optional<Long> parseId(String subject) {
+        try {
+            return Optional.of(Long.parseLong(subject));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
         }
-        return Optional.empty();
+    }
+
+    private static boolean isWholeNumber(Object value) {
+        return value instanceof Integer || value instanceof Long;
     }
 
     private Optional<Claims> parse(String token) {
