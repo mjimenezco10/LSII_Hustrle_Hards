@@ -108,6 +108,8 @@ public class AccountService {
         return userRepository.findByUsername(username).orElseThrow(InvalidCredentialsException::new);
     }
 
+    // Version loaded with the user: if a revocation commits in between, the new session starts revoked (401) and the
+    // user logs in again, which is the safe outcome
     private AuthResponse session(User user) {
         return session(user, user.getTokenVersion());
     }

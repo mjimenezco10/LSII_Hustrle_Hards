@@ -200,6 +200,24 @@ class AccountControllerTest {
     }
 
     @Test
+    void theSessionOfAPasswordChangeIsRevokedByALaterLogout() throws Exception {
+        // HH-108: the password change returns the version stored in the database, so a later logout (here with that
+        // same session, as another device would do) increments it again and revokes that session too
+        JsonNode oldSession = registerSession("alice", "alice@mail.com");
+        String newToken = tokenOf(change("password", oldSession.get("token").asText(),
+                "{\"currentPassword\": \"password123\", \"newPassword\": \"new-password-1\"}")
+                .andExpect(status().isOk()));
+
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isUnauthorized());
+        assertEquals(2, userRepository.findTokenVersionById(
+                userRepository.findByUsername("alice").orElseThrow().getId()).orElseThrow());
+    }
+
+    @Test
     void changePasswordLetsTheUserLogInWithTheNewOne() throws Exception {
         String token = register("alice", "alice@mail.com");
 

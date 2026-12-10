@@ -36,9 +36,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * HH-108: increments the token version in one statement, so concurrent revocations (a logout and a password change
      * on two devices) all apply: the database locks the row until the commit and the second one increments the value
-     * written by the first. Pending changes are flushed before and the persistence context is cleared after, so no
-     * entity loaded in this transaction keeps the old version (they are detached: read the new version with
-     * {@link #findTokenVersionById(long)}).
+     * written by the first. Pending changes (e.g. a new password) are flushed before, so they are never lost, and the
+     * persistence context is cleared after, so no entity loaded in this transaction keeps the old version (they are
+     * detached: read the new version with {@link #findTokenVersionById(long)}).
      *
      * @return the number of users updated (0 if the user no longer exists)
      */

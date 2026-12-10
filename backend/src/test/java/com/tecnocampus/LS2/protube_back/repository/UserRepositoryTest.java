@@ -11,11 +11,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -54,8 +56,7 @@ class UserRepositoryTest {
     }
 
     private int increment(long id) {
-        Integer updated = transaction.execute(status -> userRepository.incrementTokenVersion(id));
-        return updated == null ? 0 : updated;
+        return Objects.requireNonNull(transaction.execute(status -> userRepository.incrementTokenVersion(id)));
     }
 
     @Test
@@ -88,11 +89,12 @@ class UserRepositoryTest {
                 }));
             }
             start.countDown();
+            // A lock problem fails the test instead of hanging the build
             for (Future<Integer> result : results) {
-                assertEquals(1, result.get());
+                assertEquals(1, result.get(30, TimeUnit.SECONDS));
             }
         } finally {
-            pool.shutdown();
+            pool.shutdownNow();
         }
 
         assertEquals(Optional.of((long) CONCURRENT_REVOCATIONS), userRepository.findTokenVersionById(id));
@@ -116,6 +118,7 @@ class UserRepositoryTest {
         assertEquals("carol-new@mail.com", userRepository.findById(id).orElseThrow().getEmail());
     }
 
+    // Hibernate also flushes before a bulk UPDATE of the same table; flushAutomatically makes it explicit
     @Test
     void incrementSavesThePendingChangesOfTheUserFirst() {
         long id = saveUser("repo_dave");
