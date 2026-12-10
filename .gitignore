@@ -15,3 +15,5 @@ backend/mvnw.cmd
 .env
 /videos
 .scannerwork/
+### Sample video store (NFR-03): uploads only land here with ENV_PROTUBE_STORAGE=local and no store of your own ###
+samples/videos/upload-*

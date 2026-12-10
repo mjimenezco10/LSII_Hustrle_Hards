@@ -1,0 +1,15 @@
+{
+  "id": "sample-mandelbrot",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Mandelbrot Zoom",
+  "user": "ProTube Samples",
+  "timestamp": 1733270400,
+  "meta": {
+    "description": "A slow zoom into the Mandelbrot set. #fractal #maths",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1733274000, "like_count": 1 }
+    ]
+  }
+}

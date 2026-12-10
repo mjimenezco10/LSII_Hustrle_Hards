@@ -1,0 +1,15 @@
+{
+  "id": "sample-rule-110",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Rule 110 Automaton",
+  "user": "ProTube Samples",
+  "timestamp": 1733788800,
+  "meta": {
+    "description": "An elementary cellular automaton (rule 110) scrolling down the screen.",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1733792400, "like_count": 1 }
+    ]
+  }
+}
