@@ -339,6 +339,21 @@ Docker Hub); its data lives in the `s3_data` volume. For AWS, leave `ENV_PROTUBE
 bucket, region, keys and public URL (e.g. `https://<bucket>.s3.<region>.amazonaws.com`). Outside Docker the default
 `local` keeps working as before. The backend tests of the S3 storage start a throwaway SeaweedFS with Testcontainers.
 
+### Search (US-08)
+
+`GET /api/videos?q=<text>` (the search box of the home page) splits the text into words and returns the videos where
+**every** word appears, in any order, in the title, a tag, the author, the category or the description. Matching is
+case-insensitive and also finds parts of words ("gat divertit" finds "Divertit vídeo de gat", "kitten" finds the tag
+"kittens"). `%`, `_` and `\` are matched literally. Repeated words are ignored and only the first 10 are used. A blank
+`q` returns the whole list, newest first.
+
+Results are ranked by how the title matches the whole text (exact, starts with it, contains it), then by the best field
+each word was found in (title > tag > author > category > description), then newest first. The category is matched by
+its stored name (`PETS_AND_ANIMALS`), so English words like "pets" or "animals" find it; translated labels only exist
+in the frontend. The query is built in `VideoSearchRepositoryImpl` with `ILIKE`. PostgreSQL full text search was not
+used: it matches whole stemmed words in a single language, while the content mixes Catalan, Spanish and English and
+users type parts of words.
+
 ### Cache (Redis)
 
 With `ENV_PROTUBE_CACHE=redis` (the default in `compose.yaml`) the pages of `GET /api/videos`, the home list and the
