@@ -36,9 +36,6 @@ class VideoSearchRepositoryImpl implements VideoSearchRepository {
 
     @Override
     public Page<Video> search(String phrase, List<String> words, Pageable pageable) {
-        if (words.isEmpty()) {
-            throw new IllegalArgumentException("The search needs at least one word");
-        }
         String where = IntStream.range(0, words.size())
                 .mapToObj(i -> "(" + anyField(":w" + i) + ")")
                 .collect(Collectors.joining(" AND ", " WHERE ", ""));

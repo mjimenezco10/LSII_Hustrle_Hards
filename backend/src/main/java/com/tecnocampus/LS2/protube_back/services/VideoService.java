@@ -103,21 +103,28 @@ public class VideoService {
             return getVideos(page, size);
         }
 
+        // The whole text, with single spaces between its words, ranks the titles that match it as typed
+        List<String> words = splitWords(query);
+        String phrase = String.join(" ", words);
         // The ORDER BY of the query already ranks the results, so the page request is unsorted
-        String phrase = query.trim();
         return PageResponse.from(videoRepository.search(escapeLike(phrase),
-                        searchWords(phrase).stream().map(VideoService::escapeLike).toList(), PageRequest.of(page, size))
+                        searchWords(words).stream().map(VideoService::escapeLike).toList(), PageRequest.of(page, size))
                 .map(VideoSummaryResponse::from));
     }
 
+    // Any whitespace separates words, also tabs and non-breaking spaces ((?U): Unicode whitespace)
+    static List<String> splitWords(String text) {
+        return Arrays.stream(text.split("(?U)\\s+")).filter(word -> !word.isEmpty()).toList();
+    }
+
     /**
-     * US-08: the words of a search, each of which must appear in some field of a video: split on spaces, without
-     * repeated words (ignoring case), at most {@link #MAX_SEARCH_WORDS} so a long text cannot build a huge query.
+     * US-08: the words of a search, each of which must appear in some field of a video: without repeated words
+     * (ignoring case), at most {@link #MAX_SEARCH_WORDS} so a long text cannot build a huge query.
      */
-    static List<String> searchWords(String text) {
+    static List<String> searchWords(List<String> words) {
         Set<String> seen = new HashSet<>();
-        return Arrays.stream(text.trim().split("\s+"))
-                .filter(word -> !word.isEmpty() && seen.add(word.toLowerCase(Locale.ROOT)))
+        return words.stream()
+                .filter(word -> seen.add(word.toLowerCase(Locale.ROOT)))
                 .limit(MAX_SEARCH_WORDS)
                 .toList();
     }

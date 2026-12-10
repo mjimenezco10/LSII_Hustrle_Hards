@@ -7,8 +7,10 @@
 ## Prompt
 
 The prompt was written in Spanish and is kept verbatim below (NFR-07 asks to preserve the exact prompt). It was the
-second task of a longer audit prompt whose shared methodology part is already the process of `AGENTS.md` (see
-`31-revoke-tokens-on-logout.md`). Summary in English: "Today `VideoRepository.search` treats the query as one
+second task of a longer audit prompt whose shared methodology part (develop up to date, one `task/` branch per ticket,
+prompt file before coding, small Conventional Commits citing the prompt, tests with Testcontainers PostgreSQL and
+Playwright, run what CI runs, show the diff before the push, PR into `develop` with a Copilot review and no merge) is
+already the process of `AGENTS.md`. Summary in English: "Today `VideoRepository.search` treats the query as one
 substring and ignores tags and category ('gat divertit' does not find 'divertit vídeo de gat'). Split the query into
 words: each word must appear in some field (title, description, author, tags, category). Keep the ranking (exact title
 > prefix > contains > author > description, adding tags and category sensibly) and the escaping of `%` and `_`.

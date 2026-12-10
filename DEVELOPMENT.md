@@ -341,7 +341,7 @@ bucket, region, keys and public URL (e.g. `https://<bucket>.s3.<region>.amazonaw
 
 ### Search (US-08)
 
-`GET /api/videos?q=<text>` (the search box of the home page) splits the text into words and returns the videos where
+`GET /api/videos?q=<text>` (the search box of the home page) splits the text into words (on any whitespace) and returns the videos where
 **every** word appears, in any order, in the title, a tag, the author, the category or the description. Matching is
 case-insensitive and also finds parts of words ("gat divertit" finds "Divertit vídeo de gat", "kitten" finds the tag
 "kittens"). `%`, `_` and `\` are matched literally. Repeated words are ignored and only the first 10 are used. A blank
