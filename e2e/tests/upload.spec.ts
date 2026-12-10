@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { expectVideoToPlay, loginAsNewUser, openVideoFromSearch } from './support';
+import { BACKEND_URL } from '../env';
+import { expectVideoToPlay, loginAsNewUser, openVideoFromSearch, registerNewUser } from './support';
 
 const SAMPLE_VIDEO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'upload-sample.mp4');
 
@@ -51,5 +52,33 @@ test.describe('Upload a video', () => {
 
     await expect(page.getByRole('alert')).toHaveText('Choose an MP4 or WebM video.');
     await expect(page.getByRole('button', { name: 'Publish' })).toBeHidden();
+  });
+
+  // The browser cannot read a fake video, so only a client that calls the API directly can send one: the backend
+  // checks the real content (magic bytes) and publishes nothing
+  test('the API rejects a file sent as MP4 whose content is not a video', async ({ request }) => {
+    const user = await registerNewUser(request);
+    const title = `E2E fake video ${Date.now()}`;
+
+    const response = await request.post(`${BACKEND_URL}/api/videos`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+      multipart: {
+        metadata: {
+          name: 'metadata.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify({ title, durationSeconds: 1 })),
+        },
+        video: { name: 'notes.mp4', mimeType: 'video/mp4', buffer: Buffer.from('this is only some text') },
+        thumbnail: { name: 'frame.png', mimeType: 'image/png', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]) },
+      },
+    });
+
+    expect(response.status()).toBe(400);
+    expect((await response.json()).fieldErrors.video).toBe(
+      'The content of the video does not match its format (MP4 or WebM)'
+    );
+    const search = await request.get(`${BACKEND_URL}/api/videos`, { params: { q: title } });
+    const titles = ((await search.json()).content as { title: string }[]).map((video) => video.title);
+    expect(titles).not.toContain(title);
   });
 });
