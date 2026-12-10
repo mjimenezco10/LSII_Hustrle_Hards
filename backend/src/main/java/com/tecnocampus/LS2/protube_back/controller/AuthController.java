@@ -95,6 +95,19 @@ public class AuthController {
     }
 
     /**
+     * US-02: logs out on the server. The tokens of the user (access and refresh, on every device) stop being accepted.
+     */
+    @Operation(summary = "Log out",
+            description = "Revokes every access and refresh token of the user, on every device.")
+    @ApiResponse(responseCode = "204", description = "Logged out")
+    @ApiResponse(responseCode = "401", description = "Missing, expired or already revoked token")
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(Authentication authentication) {
+        authService.logout(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * Returns the logged-in user. Answers 401 if the token is missing or expired (see SecurityConfig).
      */
     @Operation(summary = "Current user", description = "The user of the token.")

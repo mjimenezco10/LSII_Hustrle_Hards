@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -59,7 +60,8 @@ class AccountServiceTest {
     void setUp() {
         alice = new User("alice", "alice@mail.com", "old-hash");
         lenient().when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
-        lenient().when(jwtService.generateToken(anyString())).thenAnswer(invocation -> "token-" + invocation.getArgument(0));
+        lenient().when(jwtService.generateToken(anyString(), anyLong()))
+                .thenAnswer(invocation -> "token-" + invocation.getArgument(0) + "-v" + invocation.getArgument(1));
     }
 
     @Test
@@ -70,7 +72,7 @@ class AccountServiceTest {
         verify(videoRepository).renameAuthorOfUploads(alice, "alicia");
         verify(commentRepository).renameAuthor(alice, "alicia");
         verify(subscriptionRepository).renameChannel("alice", "alicia");
-        assertEquals("token-alicia", response.token());
+        assertEquals("token-alicia-v0", response.token());
         assertEquals("alicia", response.user().username());
     }
 
@@ -128,9 +130,14 @@ class AccountServiceTest {
         when(passwordEncoder.matches("old-password", "old-hash")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
 
-        accountService.changePassword("alice", new ChangePasswordRequest("old-password", "new-password"));
+        AuthResponse response = accountService.changePassword("alice",
+                new ChangePasswordRequest("old-password", "new-password"));
 
         assertEquals("new-hash", alice.getPasswordHash());
+        // US-02: the old tokens are revoked and the new session carries the new version
+        assertEquals(1, alice.getTokenVersion());
+        assertEquals("token-alice-v1", response.token());
+        verify(jwtService).generateRefreshToken("alice", 1);
     }
 
     @Test
@@ -143,6 +150,7 @@ class AccountServiceTest {
         assertEquals("currentPassword", e.getField());
         assertEquals("Current password is incorrect", e.getMessage());
         assertEquals("old-hash", alice.getPasswordHash());
+        assertEquals(0, alice.getTokenVersion());
     }
 
     @Test

@@ -73,7 +73,7 @@ class CommentRepliesAndLikesControllerTest {
         otherVideoId = videoRepository.save(new Video("def", "Other", null, "Someone", 10, null, null,
                 Instant.parse("2015-01-01T00:00:00Z"), "1.mp4", "1.webp")).getId();
         userRepository.save(new User("alice", "alice@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = jwtService.generateToken("alice", 0);
         // Later reads come from the database, not from the objects created here
         flushAndClear();
     }
@@ -167,7 +167,7 @@ class CommentRepliesAndLikesControllerTest {
 
     @Test
     void replyRejectsATokenOfAUserThatNoLongerExists() throws Exception {
-        token = jwtService.generateToken("ghost");
+        token = jwtService.generateToken("ghost", 0);
 
         mockMvc.perform(reply(videoId, commentId, "{\"text\": \"Hi\"}"))
                 .andExpect(status().isUnauthorized());
@@ -277,7 +277,7 @@ class CommentRepliesAndLikesControllerTest {
 
     @Test
     void likeRejectsATokenOfAUserThatNoLongerExists() throws Exception {
-        token = jwtService.generateToken("ghost");
+        token = jwtService.generateToken("ghost", 0);
 
         mockMvc.perform(withToken(put(likePath(videoId, commentId)))).andExpect(status().isUnauthorized());
     }

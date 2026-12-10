@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import NavBar from '../NavBar';
 import { AuthContext, type AuthContextValue } from '../../auth/authContext';
 import { ThemeProvider } from '../../theme/ThemeProvider';
@@ -83,7 +83,7 @@ describe('NavBar', () => {
     expect(onHome).toHaveBeenCalled();
   });
 
-  it('shows the user initial and logs out from the menu', () => {
+  it('shows the user initial and logs out from the menu', async () => {
     const { auth, onHome } = renderNavBar({ id: 1, username: 'alice', email: 'alice@mail.com' });
 
     const avatar = screen.getByRole('button', { name: 'User menu for alice' });
@@ -95,7 +95,8 @@ describe('NavBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
 
     expect(auth.logout).toHaveBeenCalled();
-    expect(onHome).toHaveBeenCalled();
+    // Goes home once the logout (which calls the backend) has finished
+    await waitFor(() => expect(onHome).toHaveBeenCalled());
     expect(screen.queryByText('Logout')).not.toBeInTheDocument();
   });
 

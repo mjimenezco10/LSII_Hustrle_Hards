@@ -68,6 +68,16 @@ are explicitly public in `SecurityConfig`; new API endpoints therefore stay prot
 CORS uses exact origins from `ENV_PROTUBE_CORS_ALLOWED_ORIGINS`. The Docker Compose frontend is same-origin with the
 API and does not need an additional public CORS origin.
 
+Sessions use a short-lived access token and a long-lived refresh token (JWTs signed with `ENV_PROTUBE_JWT_SECRET`).
+Logging out is done on the server (US-02): every user has a `tokenVersion`, copied into both tokens as the `ver` claim,
+and a token is only accepted while its version is the current one of its user. `POST /api/auth/logout` (204) and a
+password change increment it, so every access and refresh token issued before stops working at once, on every device
+(a password change answers with a new session for the device that made it). The JWT filter (`SessionService`) reads
+the version from the database on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked
+token gets 401 on private routes and is treated as a visitor on public ones. Users are not cached, so there is no
+cache to evict; a future cache of users must be evicted whenever the version changes. The frontend calls the logout
+endpoint before discarding the session, and discards it even if the backend cannot be reached.
+
 The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
 10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives
 through Cloudflare Tunnel, Nginx keys this limit using Cloudflare's `CF-Connecting-IP` header. The frontend should

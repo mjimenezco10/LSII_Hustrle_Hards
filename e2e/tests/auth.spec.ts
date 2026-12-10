@@ -59,6 +59,47 @@ test.describe("Authentication", () => {
     await expect(userMenu(page, user.username)).toBeVisible();
   });
 
+  test("logging out revokes the access and refresh tokens on the server", async ({
+    page,
+    request,
+  }) => {
+    const user = newUser();
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+    await page.getByLabel("Username").fill(user.username);
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(user.password);
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+    await expect(userMenu(page, user.username)).toBeVisible();
+
+    // Copy of the session as a thief or another tab could have kept it
+    const session = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("protube.session") ?? "null"),
+    );
+    const me = () =>
+      request.get(`${BACKEND_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+    expect((await me()).status()).toBe(200);
+
+    const logout = page.waitForResponse((response) =>
+      response.url().endsWith("/api/auth/logout"),
+    );
+    await userMenu(page, user.username).click();
+    await page.getByRole("button", { name: "Logout" }).click();
+    expect((await logout).status()).toBe(204);
+    await expect(
+      page.getByRole("button", { name: "Log in", exact: true }),
+    ).toBeVisible();
+
+    // The old tokens no longer work
+    expect((await me()).status()).toBe(401);
+    const refresh = await request.post(`${BACKEND_URL}/api/auth/refresh`, {
+      data: { refreshToken: session.refreshToken },
+    });
+    expect(refresh.status()).toBe(401);
+  });
+
   test("a wrong password is rejected", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Username").fill("nobody_e2e");
