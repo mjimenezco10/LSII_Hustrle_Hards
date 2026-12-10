@@ -1,7 +1,7 @@
 # E2E tests with Playwright (NFR-02)
 
-**Approved on:** PENDING — proposed in the PR of branch `E2E-Tests-Playwright`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-17 (review of [PR #43](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/43), squash-merged into `develop`)
+**Approved by:** @jriberaif in [PR #43](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/43)
 **Used for:** setting up the Playwright E2E suite and adding E2E tests for new or changed user-facing features
 
 ## Prompt

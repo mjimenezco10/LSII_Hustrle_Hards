@@ -19,7 +19,7 @@ The images were built on the Raspberry Pi for ARM64 and imported into K3s's cont
 - `protube-backend:1.0.0`
 - `protube-frontend:1.0.0`
 
-This deployment uses local file storage and does not run S3/SeaweedFS. The standard `frontend/docker/nginx.conf` includes the `/storage/` proxy route for the Docker Compose S3 setup. The Kubernetes frontend image uses the committed local-storage variant, `frontend/docker/nginx.local.conf`, which omits that route so Nginx does not try to resolve a missing `s3` service. Select it at build time with `--build-arg NGINX_CONFIG=docker/nginx.local.conf`. The Kubernetes deployment itself was created from `~/protube-k8s.yaml` on the Pi.
+This deployment uses local file storage and does not run S3/SeaweedFS. The standard `frontend/docker/nginx.conf` includes the `/storage/` proxy route for the Docker Compose S3 setup. The Kubernetes frontend image uses the committed local-storage variant, `frontend/docker/nginx.local.conf`, which omits that route so Nginx does not try to resolve a missing `s3` service. Select it at build time with `--build-arg NGINX_CONFIG=docker/nginx.local.conf`. The Kubernetes deployment itself is defined in [`k8s/`](../k8s) (a copy of `~/protube-k8s.yaml` on the Pi).
 
 ## Architecture
 
@@ -137,10 +137,10 @@ The frontend retrieves the configured Client ID from the backend using `GET /api
 
 ## Deployment and verification
 
-The principal Kubernetes resources are applied from the manifest on the Pi:
+The principal Kubernetes resources are applied from the versioned manifest ([`k8s/protube.yaml`](../k8s/protube.yaml), the same as `~/protube-k8s.yaml` on the Pi), after the namespace, the ConfigMap and the Secrets:
 
 ```bash
-sudo k3s kubectl apply -n protube -f ~/protube-k8s.yaml
+sudo k3s kubectl apply -n protube -f k8s/protube.yaml
 sudo k3s kubectl -n protube get pods
 ```
 
@@ -191,5 +191,5 @@ Before applying a manifest with new image tags, change the backend and frontend 
 - Quick Tunnel hostnames are temporary and have no uptime guarantee.
 - Local-path storage is tied to this node and SSD.
 - Backups must be stored separately from the Pi.
-- The current deployment manifest lives at `~/protube-k8s.yaml` on the Pi and should be brought into version control (without secrets) for reproducibility.
+- The deployment manifest applied on the Pi (`~/protube-k8s.yaml`) is versioned in [`k8s/protube.yaml`](../k8s/protube.yaml), with the namespace and examples of the ConfigMap and the Secrets (no real values).
 - The frontend image must be built with `NGINX_CONFIG=docker/nginx.local.conf` for this local-storage Kubernetes deployment. The default configuration remains intended for the S3-backed Docker Compose deployment.

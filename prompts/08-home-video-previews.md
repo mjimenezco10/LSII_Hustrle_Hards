@@ -1,7 +1,7 @@
 # Home page with video previews (US-04)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/home-video-previews`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-31 (review of [PR #34](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/34), squash-merged into `develop`)
+**Approved by:** @mjimenezco10, @jriberaif in [PR #34](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/34)
 **Used for:** redesigning the home video grid in the style of a video platform: card layout, hover preview,
 loading placeholders
 

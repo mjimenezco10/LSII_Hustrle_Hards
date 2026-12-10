@@ -1,7 +1,7 @@
 # Login page visual redesign
 
-**Approved on:** PENDING — proposed in the PR of branch `logIn`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-28 (review of [PR #31](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/31), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #31](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/31)
 **Used for:** restyling an existing frontend page to look polished and professional without changing its behaviour
 
 ## Prompt

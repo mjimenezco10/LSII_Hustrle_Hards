@@ -1,7 +1,7 @@
 # Login and register page (US-01 / US-02)
 
-**Approved on:** PENDING — proposed in the PR of branch `feat/us-01-02-login-register`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-21 (review of [PR #21](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/21), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #21](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/21)
 **Used for:** implementing username/password authentication end to end (backend API + frontend page)
 
 ## Prompt

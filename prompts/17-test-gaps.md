@@ -1,7 +1,7 @@
 # Fill the test gaps (E2E, unit and CI)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/test-gaps`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #53](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/53), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #53](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/53)
 **Used for:** finding and adding the end-to-end, unit and CI checks that are missing after several features were
 merged. New E2E tests for a single feature keep using `prompts/12-e2e-playwright.md`.
 

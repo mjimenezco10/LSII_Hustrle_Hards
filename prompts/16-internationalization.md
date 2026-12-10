@@ -1,7 +1,7 @@
 # Internationalization (i18n)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/i18n`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #55](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/55), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #55](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/55)
 **Used for:** implementing (#54) the "Internationalization (i18n)" extra feature of `README.md`: the whole UI translated to
 English, Spanish and Catalan, a language selector in the navbar and Settings, the choice saved on the device, and the
 backend error messages returned in the same language

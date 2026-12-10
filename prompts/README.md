@@ -12,9 +12,19 @@ This folder preserves the prompts used to generate code, architecture or other p
 * Commit the prompt file together with (or referenced by) the PR that used it, so the change stays traceable back
   to the prompt that produced it.
 
+## How a prompt is approved
+
+The team agreed that the review of the pull request is the approval of its prompt: the prompt file is committed in
+the same PR as the code it generated, and the PR needs one approving review and a green CI before it is
+squash-merged into `develop`. A prompt that is not approved never reaches `develop`, so no other member can reuse it.
+The `Approved on` and `Approved by` fields of each prompt link to that PR and its reviewers.
+
 ## Naming convention
 
 `NN-short-description.md`, numbered in the order they were approved, e.g. `01-generate-crud-controller.md`.
+Some numbers are repeated (for example `12-e2e-playwright.md` and `12-video-analytics.md`) because prompts were
+proposed in parallel branches that took the next free number at the same time. The files keep their names because
+commits cite them (`AI-assisted: prompts/...`).
 
 ## File template
 

@@ -1,7 +1,7 @@
 # Swagger / OpenAPI documentation
 
-**Approved on:** PENDING — proposed in the PR of branch `task/64-swagger`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-25 (review of [PR #67](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/67), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #67](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/67)
 **Used for:** the README improvement "Documentation (Swagger, JSDocs etc.)" (#64): an OpenAPI description of the REST
 API and a Swagger UI, with the JWT bearer authentication
 

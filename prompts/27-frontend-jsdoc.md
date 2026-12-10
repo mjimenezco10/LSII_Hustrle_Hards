@@ -1,7 +1,7 @@
 # Frontend JSDoc and TypeDoc
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/frontend-typedoc`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-02 (review of [PR #80](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/80), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #80](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/80)
 **Used for:** documenting the exported code of the frontend with JSDoc and generating HTML docs with TypeDoc (README
 improvement "Documentation (Swagger, JSDocs etc.)"; the backend side is `19-swagger-openapi.md` and
 `26-openapi-operations.md`)

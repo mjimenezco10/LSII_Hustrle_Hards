@@ -1,7 +1,7 @@
 # Dark mode
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/dark-mode`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #48](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/48), squash-merged into `develop`)
+**Approved by:** @mjimenezco10, @albertm49 in [PR #48](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/48)
 **Used for:** implementing the "Dark mode" extra feature of `README.md`: Light / Dark / System theme preference,
 applied to the whole app, saved on the device, following the operating system and without a flash on load
 

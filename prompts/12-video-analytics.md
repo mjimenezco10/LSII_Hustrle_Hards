@@ -1,7 +1,7 @@
 # Analytics of my videos (US-11)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/11-video-analytics`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-17 (review of [PR #44](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/44), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #44](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/44)
 **Used for:** implementing US-11 (view analytics for my videos) end to end: view tracking, analytics endpoint,
 analytics page with totals, audience breakdown, views over time, per-video table and empty state
 

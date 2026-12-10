@@ -1,7 +1,7 @@
 # Google login ("Sign in with Google")
 
-**Approved on:** PENDING — proposed in the PR of branch `google-auth`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-04 (review of [PR #36](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/36), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #36](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/36)
 **Used for:** adding a third-party (OAuth / OpenID Connect) login next to the existing username/password login
 
 ## Prompt

@@ -1,7 +1,7 @@
 # Video ratings
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/video-ratings`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #46](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/46), squash-merged into `develop`)
+**Approved by:** @VegaAlbert, @viicc21, @mjimenezco10, @albertm49 in [PR #46](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/46)
 **Used for:** implementing the "Rating videos" extra feature of `README.md` end to end: rating entity with one rating
 per user and video, rating endpoints, star picker and average rating on the video page
 

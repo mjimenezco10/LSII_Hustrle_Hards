@@ -1,7 +1,7 @@
 # User profile (US-03)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/3-user-profile`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-25 (review of [PR #62](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/62), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #62](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/62)
 **Used for:** implementing US-03 "View and edit profile" of `REQUIREMENT.md` (#3): public profile page of every user
 and channel with its videos, and the owner editing the avatar, description, location and website
 
