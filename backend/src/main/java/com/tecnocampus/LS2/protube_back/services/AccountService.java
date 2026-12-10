@@ -21,7 +21,7 @@ import java.util.Locale;
  * Account section of the settings: the logged-in user changes the username, email or password. It works the same
  * for accounts created with Google. Every change returns a new session: the token holds the username next to the
  * user id, so the old one stops working after a rename, and a password change revokes every token issued before
- * ({@link User#changePassword(String)}), on every device.
+ * ({@link SessionService#revokeTokens(long)}), on every device.
  */
 @Service
 public class AccountService {
@@ -32,16 +32,18 @@ public class AccountService {
     private final SubscriptionRepository subscriptionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final SessionService sessionService;
 
     public AccountService(UserRepository userRepository, VideoRepository videoRepository,
                           CommentRepository commentRepository, SubscriptionRepository subscriptionRepository,
-                          PasswordEncoder passwordEncoder, JwtService jwtService) {
+                          PasswordEncoder passwordEncoder, JwtService jwtService, SessionService sessionService) {
         this.userRepository = userRepository;
         this.videoRepository = videoRepository;
         this.commentRepository = commentRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.sessionService = sessionService;
     }
 
     @Transactional
@@ -95,7 +97,10 @@ public class AccountService {
             }
         }
         user.changePassword(passwordEncoder.encode(request.newPassword()));
-        return session(user);
+        // US-02: whoever knew the old password loses access; the device that made the change gets a session of the
+        // version read after the atomic increment (the loaded user still holds the old one)
+        long tokenVersion = sessionService.revokeTokens(user.getId());
+        return session(user, tokenVersion);
     }
 
     // The token was valid but its user no longer exists: same answer as GET /api/auth/me
@@ -104,8 +109,12 @@ public class AccountService {
     }
 
     private AuthResponse session(User user) {
-        return new AuthResponse(jwtService.generateToken(user.getId(), user.getUsername(), user.getTokenVersion()),
-                jwtService.generateRefreshToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+        return session(user, user.getTokenVersion());
+    }
+
+    private AuthResponse session(User user, long tokenVersion) {
+        return new AuthResponse(jwtService.generateToken(user.getId(), user.getUsername(), tokenVersion),
+                jwtService.generateRefreshToken(user.getId(), user.getUsername(), tokenVersion),
                 UserResponse.from(user));
     }
 }
