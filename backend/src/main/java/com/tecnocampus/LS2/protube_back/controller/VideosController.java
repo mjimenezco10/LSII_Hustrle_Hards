@@ -62,11 +62,13 @@ public class VideosController {
     }
 
     /**
-     * US-04: public, paginated video list. US-08: with a non-blank {@code q}, only the matching videos, most relevant
-     * first. Invalid {@code q}, {@code page} or {@code size} answer 400 (see ApiExceptionHandler).
+     * US-04: public, paginated video list. US-08: with a non-blank {@code q}, only the videos matching every word of
+     * it, most relevant first. Invalid {@code q}, {@code page} or {@code size} answer 400 (see ApiExceptionHandler).
      */
     @Operation(summary = "List or search videos",
-            description = "Paginated video list. With a non-blank `q`, only the matching videos, most relevant first.")
+            description = "Paginated video list. With a non-blank `q`, only the videos where every word of `q` "
+                    + "appears in the title, a tag, the author, the category or the description, most relevant "
+                    + "first.")
     @ApiResponse(responseCode = "200", description = "Page of videos")
     @ApiResponse(responseCode = "400", description = "Invalid q, page or size")
     @GetMapping
