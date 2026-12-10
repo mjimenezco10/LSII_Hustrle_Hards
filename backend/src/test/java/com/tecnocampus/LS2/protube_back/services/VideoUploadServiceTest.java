@@ -20,6 +20,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -30,6 +31,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,7 +45,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class VideoUploadServiceTest {
 
-    private static final byte[] VIDEO_BYTES = {1, 2, 3, 4};
+    // Smallest valid headers: an MP4 starts with the size of its "ftyp" box and the box type, a WebM with the EBML id
+    private static final byte[] VIDEO_BYTES = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 1, 2};
+    private static final byte[] WEBM_BYTES = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 1, 2, 3};
     private static final byte[] IMAGE_BYTES = {9, 8, 7};
 
     @Mock
@@ -124,7 +128,7 @@ class VideoUploadServiceTest {
         when(videoRepository.saveAndFlush(any(Video.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         VideoDetailResponse response = service.upload("alice", request(null),
-                new MockMultipartFile("video", "clip.webm", "video/webm", VIDEO_BYTES),
+                new MockMultipartFile("video", "clip.webm", "video/webm", WEBM_BYTES),
                 new MockMultipartFile("thumbnail", "frame.png", "image/png", IMAGE_BYTES));
 
         assertTrue(response.videoUrl().endsWith(".webm"));
@@ -163,6 +167,63 @@ class VideoUploadServiceTest {
 
         assertEquals("video", e.getField());
         assertEquals("The video must be an MP4 or WebM file", e.getMessage());
+    }
+
+    private void assertRejectedContent(MockMultipartFile video) throws IOException {
+        InvalidUploadException e = assertThrows(InvalidUploadException.class,
+                () -> service.upload("alice", request(List.of()), video, thumbnail()));
+
+        assertEquals("video", e.getField());
+        assertEquals("error.upload.video.content", e.getMessageKey());
+        assertEquals("The content of the video does not match its format (MP4 or WebM)", e.getMessage());
+        verify(videoRepository, never()).saveAndFlush(any());
+        assertTrue(storedFiles().isEmpty());
+    }
+
+    @Test
+    void rejectsATextFileRenamedToMp4() throws IOException {
+        byte[] text = "This is not a video, only some text.".getBytes(StandardCharsets.UTF_8);
+
+        assertRejectedContent(new MockMultipartFile("video", "notes.mp4", "video/mp4", text));
+    }
+
+    @Test
+    void rejectsAVideoShorterThanTheHeader() throws IOException {
+        byte[] truncated = {0, 0, 0, 0x18, 'f', 't'};
+
+        assertRejectedContent(new MockMultipartFile("video", "cut.mp4", "video/mp4", truncated));
+    }
+
+    @Test
+    void rejectsAWebmDeclaredAsMp4() throws IOException {
+        assertRejectedContent(new MockMultipartFile("video", "clip.mp4", "video/mp4", WEBM_BYTES));
+    }
+
+    @Test
+    void rejectsAnMp4DeclaredAsWebm() throws IOException {
+        assertRejectedContent(new MockMultipartFile("video", "clip.webm", "video/webm", VIDEO_BYTES));
+    }
+
+    @Test
+    void acceptsTheSmallestMp4AndWebmHeaders() {
+        assertTrue(VideoUploadService.hasVideoSignature(new byte[]{0, 0, 0, 0x20, 'f', 't', 'y', 'p'}, "mp4"));
+        assertTrue(VideoUploadService.hasVideoSignature(new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3}, "webm"));
+        assertFalse(VideoUploadService.hasVideoSignature(new byte[]{0x1A, 0x45, (byte) 0xDF}, "webm"));
+        assertFalse(VideoUploadService.hasVideoSignature(new byte[0], "mp4"));
+    }
+
+    @Test
+    void failsWithAStorageErrorWhenTheVideoCannotBeRead() throws IOException {
+        MultipartFile video = mock(MultipartFile.class);
+        when(video.isEmpty()).thenReturn(false);
+        when(video.getContentType()).thenReturn("video/mp4");
+        when(video.getInputStream()).thenThrow(new IOException("broken upload"));
+
+        assertThrows(VideoStorageException.class,
+                () -> service.upload("alice", request(List.of()), video, thumbnail()));
+
+        verify(videoRepository, never()).saveAndFlush(any());
+        assertTrue(storedFiles().isEmpty());
     }
 
     @Test
