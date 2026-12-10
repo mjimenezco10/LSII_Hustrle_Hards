@@ -167,6 +167,7 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
   const [customThumbnail, setCustomThumbnail] = useState<File | null>(null);
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const videoErrorId = useId();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const uploading = progress !== null;
@@ -318,7 +319,15 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
 
       <aside className="upload-aside">
         <div className="upload-preview">
-          {previewUrl && <video src={previewUrl} controls muted aria-label={t('upload.previewLabel')} />}
+          {previewUrl && (
+            <video
+              src={previewUrl}
+              controls
+              muted
+              aria-label={t('upload.previewLabel')}
+              aria-describedby={errors.video ? videoErrorId : undefined}
+            />
+          )}
           <dl className="upload-file-facts">
             <div>
               <dt>{t('upload.fileName')}</dt>
@@ -344,7 +353,19 @@ const VideoDetailsForm = ({ file, onReplace, onPublished }: FormProps) => {
               </dd>
             </div>
           </dl>
-          <button type="button" className="btn btn-outline-secondary btn-sm" disabled={uploading} onClick={onReplace}>
+          {/* Error of the server about the video file itself (US-06), e.g. its content is not the declared format */}
+          {errors.video && (
+            <p id={videoErrorId} className="invalid-text mb-2">
+              {errors.video}
+            </p>
+          )}
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            disabled={uploading}
+            onClick={onReplace}
+            aria-describedby={errors.video ? videoErrorId : undefined}
+          >
             {t('upload.chooseAnotherFile')}
           </button>
         </div>
