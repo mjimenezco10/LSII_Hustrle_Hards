@@ -73,6 +73,8 @@ public class JwtService {
         return build(userId, username, tokenVersion, REFRESH, refreshExpiration);
     }
 
+    // userId is a Long like User#getId(), so an unsaved user (null id) fails here with a clear message instead of an
+    // unboxing NullPointerException in the caller
     private String build(Long userId, String username, long tokenVersion, String type, Duration validity) {
         // Only saved users have an id: a session of an unsaved user could not be checked
         Objects.requireNonNull(userId, "userId");

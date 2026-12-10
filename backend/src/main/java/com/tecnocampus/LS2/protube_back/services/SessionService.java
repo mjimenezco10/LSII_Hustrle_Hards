@@ -12,7 +12,8 @@ import java.util.Optional;
  * A signed, unexpired token is not enough: the user with the id of the token must still exist, have the username of
  * the token and have its version as the current token version. This is read from the database on every request. So a
  * logout or a password change ({@code User#revokeTokens()}) rejects the old tokens at once, and so do a rename (the
- * username no longer matches) and a deletion (the id no longer exists), even if a new account takes that username.
+ * username no longer matches) and a deletion (the id no longer exists), even if a new account takes that username. A
+ * rename does not change the version: renaming the account back to the old username accepts its tokens again.
  * Users are not cached; if a cache of users is added, it must be evicted whenever the username or version changes.
  */
 @Service

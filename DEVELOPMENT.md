@@ -75,11 +75,12 @@ password change increment it, so every access and refresh token issued before st
 (a password change answers with a new session for the device that made it). Tokens identify the user by its id (the
 `sub` claim) and also carry its username (`username` claim): a token is only accepted while the user with that id
 still has that username and that version. So renaming or deleting an account also rejects its old tokens, even when
-another account takes the same username later. The JWT filter (`SessionService`) reads the version from the database
-on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked token gets 401 on private routes
-and is treated as a visitor on public ones. Users are not cached, so there is no
-cache to evict; a future cache of users must be evicted whenever the version changes. The frontend calls the logout
-endpoint before discarding the session, and discards it even if the backend cannot be reached.
+another account takes the same username later (a rename does not change the version, so renaming the account back to
+its old username accepts the tokens of that username again). The JWT filter (`SessionService`) reads the version from
+the database on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked token gets 401 on
+private routes and is treated as a visitor on public ones. Users are not cached, so there is no cache to evict; a
+future cache of users must be evicted whenever the version changes. The frontend calls the logout endpoint before
+discarding the session, and discards it even if the backend cannot be reached.
 
 The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
 10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives

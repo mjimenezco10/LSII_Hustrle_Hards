@@ -48,8 +48,14 @@ class AuthServiceTest {
     @Test
     void registerShouldStoreHashedPasswordAndReturnToken() {
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken(any(), eq("alice"), eq(0L))).thenReturn("token");
+        // The database gives the saved user its id, which goes into the tokens
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", 1L);
+            return user;
+        });
+        when(jwtService.generateToken(1L, "alice", 0)).thenReturn("token");
+        when(jwtService.generateRefreshToken(1L, "alice", 0)).thenReturn("refresh");
 
         AuthResponse response = authService.register(new RegisterRequest(" alice ", " Alice@Mail.com ", "password123"));
 
@@ -59,6 +65,7 @@ class AuthServiceTest {
         assertEquals("alice@mail.com", saved.getValue().getEmail());
         assertEquals("hashed", saved.getValue().getPasswordHash());
         assertEquals("token", response.token());
+        assertEquals("refresh", response.refreshToken());
         assertEquals("alice", response.user().username());
     }
 
@@ -187,8 +194,12 @@ class AuthServiceTest {
         when(userRepository.existsByUsername("john.doeyt")).thenReturn(true);
         when(userRepository.existsByUsername("john.doeyt1")).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("random-hash");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken(any(), eq("john.doeyt1"), eq(0L))).thenReturn("token");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", 2L);
+            return user;
+        });
+        when(jwtService.generateToken(2L, "john.doeyt1", 0)).thenReturn("token");
 
         AuthResponse response = authService.loginWithGoogle("credential");
 
