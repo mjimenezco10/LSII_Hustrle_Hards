@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -59,9 +60,10 @@ class AccountServiceTest {
     @BeforeEach
     void setUp() {
         alice = new User("alice", "alice@mail.com", "old-hash");
+        ReflectionTestUtils.setField(alice, "id", 1L);
         lenient().when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
-        lenient().when(jwtService.generateToken(anyString(), anyLong()))
-                .thenAnswer(invocation -> "token-" + invocation.getArgument(0) + "-v" + invocation.getArgument(1));
+        lenient().when(jwtService.generateToken(any(), anyString(), anyLong()))
+                .thenAnswer(invocation -> "token-" + invocation.getArgument(1) + "-v" + invocation.getArgument(2));
     }
 
     @Test
@@ -137,7 +139,7 @@ class AccountServiceTest {
         // US-02: the old tokens are revoked and the new session carries the new version
         assertEquals(1, alice.getTokenVersion());
         assertEquals("token-alice-v1", response.token());
-        verify(jwtService).generateRefreshToken("alice", 1);
+        verify(jwtService).generateRefreshToken(1L, "alice", 1);
     }
 
     @Test

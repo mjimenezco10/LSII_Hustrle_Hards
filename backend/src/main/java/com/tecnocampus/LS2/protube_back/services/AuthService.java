@@ -93,13 +93,16 @@ public class AuthService {
      * Renews a session: a valid refresh token gives a new access token and a new refresh token (the refresh token
      * rotates, so the session lasts while the user comes back before it expires).
      *
-     * @throws InvalidRefreshTokenException if the token is invalid or expired, its user no longer exists, or it was
-     *                                      revoked by a logout or a password change (older token version)
+     * @throws InvalidRefreshTokenException if the token is invalid or expired, its user no longer exists or was
+     *                                      renamed (the id is checked, so a new account with the same username does
+     *                                      not match), or it was revoked by a logout or a password change (older
+     *                                      token version)
      */
     @Transactional(readOnly = true)
     public AuthResponse refresh(String refreshToken) {
         User user = jwtService.readRefreshToken(refreshToken)
-                .flatMap(token -> userRepository.findByUsername(token.username())
+                .flatMap(token -> userRepository.findById(token.userId())
+                        .filter(u -> u.getUsername().equals(token.username()))
                         .filter(u -> u.getTokenVersion() == token.version()))
                 .orElseThrow(InvalidRefreshTokenException::new);
         return session(user);
@@ -119,8 +122,9 @@ public class AuthService {
     }
 
     private AuthResponse session(User user) {
-        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getTokenVersion()),
-                jwtService.generateRefreshToken(user.getUsername(), user.getTokenVersion()), UserResponse.from(user));
+        return new AuthResponse(jwtService.generateToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                jwtService.generateRefreshToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                UserResponse.from(user));
     }
 
     private User link(User user, GoogleAccount account) {

@@ -19,8 +19,8 @@ import java.util.Locale;
 
 /**
  * Account section of the settings: the logged-in user changes the username, email or password. It works the same
- * for accounts created with Google. Every change returns a new session: the token holds the username, so the old
- * one stops working after a rename, and a password change revokes every token issued before
+ * for accounts created with Google. Every change returns a new session: the token holds the username next to the
+ * user id, so the old one stops working after a rename, and a password change revokes every token issued before
  * ({@link User#changePassword(String)}), on every device.
  */
 @Service
@@ -104,7 +104,8 @@ public class AccountService {
     }
 
     private AuthResponse session(User user) {
-        return new AuthResponse(jwtService.generateToken(user.getUsername(), user.getTokenVersion()),
-                jwtService.generateRefreshToken(user.getUsername(), user.getTokenVersion()), UserResponse.from(user));
+        return new AuthResponse(jwtService.generateToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                jwtService.generateRefreshToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                UserResponse.from(user));
     }
 }

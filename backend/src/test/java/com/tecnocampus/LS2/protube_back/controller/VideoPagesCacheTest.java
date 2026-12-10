@@ -109,7 +109,7 @@ class VideoPagesCacheTest {
     }
 
     private String bearer(String username) {
-        return "Bearer " + jwtService.generateToken(username, 0);
+        return "Bearer " + TestSessions.accessToken(jwtService, userRepository, username);
     }
 
     @Test

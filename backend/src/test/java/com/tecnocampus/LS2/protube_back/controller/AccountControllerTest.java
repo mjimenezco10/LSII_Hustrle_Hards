@@ -1,5 +1,6 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.domain.Video;
@@ -267,6 +268,56 @@ class AccountControllerTest {
         change("username", token, "{\"username\": \"alicia\"}").andExpect(status().isOk());
 
         change("email", token, "{\"email\": \"x@mail.com\"}").andExpect(status().isUnauthorized());
+    }
+
+    // ---- HH-107: tokens identify the user by id, not only by username ----
+
+    private JsonNode registerSession(String username, String email) throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "%s", "email": "%s", "password": "password123"}
+                                """.formatted(username, email)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response);
+    }
+
+    private void expectRejected(JsonNode oldSession) throws Exception {
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + oldSession.get("token").asText()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\": \"" + oldSession.get("refreshToken").asText() + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokensIssuedBeforeARenameAreRejectedWhenANewAccountTakesTheOldUsername() throws Exception {
+        JsonNode oldSession = registerSession("alice", "alice@mail.com");
+        change("username", oldSession.get("token").asText(), "{\"username\": \"alicia\"}")
+                .andExpect(status().isOk());
+        // Same username and same token version (0) as the old tokens, but another account
+        String newToken = register("alice", "new-alice@mail.com");
+
+        expectRejected(oldSession);
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("new-alice@mail.com"));
+    }
+
+    @Test
+    void tokensOfADeletedAccountAreRejectedWhenANewAccountTakesItsUsername() throws Exception {
+        JsonNode oldSession = registerSession("alice", "alice@mail.com");
+        deleteAccount(oldSession.get("token").asText(), "{\"password\": \"password123\"}")
+                .andExpect(status().is2xxSuccessful());
+        entityManager.flush();
+        String newToken = register("alice", "new-alice@mail.com");
+
+        expectRejected(oldSession);
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("new-alice@mail.com"));
     }
 
     // ---- Delete account ----

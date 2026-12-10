@@ -1,5 +1,6 @@
 package com.tecnocampus.LS2.protube_back.services;
 
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import java.util.Date;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtServiceTest {
@@ -19,10 +21,27 @@ class JwtServiceTest {
     JwtService jwtService = new JwtService(SECRET, 60);
 
     @Test
-    void shouldReadUsernameFromGeneratedToken() {
-        String token = jwtService.generateToken("alice", 0);
+    void shouldReadTheUserFromGeneratedToken() {
+        String token = jwtService.generateToken(1L, "alice", 0);
 
-        assertEquals(Optional.of(new SessionToken("alice", 0)), jwtService.readAccessToken(token));
+        assertEquals(Optional.of(new SessionToken(1, "alice", 0)), jwtService.readAccessToken(token));
+    }
+
+    @Test
+    void shouldStoreTheIdAsSubjectAndTheUsernameAsAClaim() {
+        var claims = Jwts.parser()
+                .verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .build()
+                .parseSignedClaims(jwtService.generateToken(42L, "alice", 3))
+                .getPayload();
+
+        assertEquals("42", claims.getSubject());
+        assertEquals("alice", claims.get("username"));
+    }
+
+    @Test
+    void shouldNotIssueATokenForAUserWithoutId() {
+        assertThrows(NullPointerException.class, () -> jwtService.generateToken(null, "alice", 0));
     }
 
     @Test
@@ -38,7 +57,7 @@ class JwtServiceTest {
     @Test
     void shouldRejectExpiredToken() {
         JwtService alreadyExpired = new JwtService(SECRET, -1);
-        String token = alreadyExpired.generateToken("alice", 0);
+        String token = alreadyExpired.generateToken(1L, "alice", 0);
 
         assertTrue(jwtService.readAccessToken(token).isEmpty());
     }
@@ -46,28 +65,28 @@ class JwtServiceTest {
     @Test
     void shouldRejectTokenSignedWithAnotherSecret() {
         JwtService otherService = new JwtService("another-secret-with-at-least-32-characters", 60);
-        String token = otherService.generateToken("alice", 0);
+        String token = otherService.generateToken(1L, "alice", 0);
 
         assertTrue(jwtService.readAccessToken(token).isEmpty());
     }
 
     @Test
-    void shouldReadUsernameFromRefreshToken() {
-        String refresh = jwtService.generateRefreshToken("alice", 0);
+    void shouldReadTheUserFromRefreshToken() {
+        String refresh = jwtService.generateRefreshToken(1L, "alice", 0);
 
-        assertEquals(Optional.of(new SessionToken("alice", 0)), jwtService.readRefreshToken(refresh));
+        assertEquals(Optional.of(new SessionToken(1, "alice", 0)), jwtService.readRefreshToken(refresh));
     }
 
     @Test
     void shouldNotAcceptRefreshTokenAsAccessToken() {
-        String refresh = jwtService.generateRefreshToken("alice", 0);
+        String refresh = jwtService.generateRefreshToken(1L, "alice", 0);
 
         assertTrue(jwtService.readAccessToken(refresh).isEmpty());
     }
 
     @Test
     void shouldNotAcceptAccessTokenAsRefreshToken() {
-        String access = jwtService.generateToken("alice", 0);
+        String access = jwtService.generateToken(1L, "alice", 0);
 
         assertTrue(jwtService.readRefreshToken(access).isEmpty());
     }
@@ -75,39 +94,67 @@ class JwtServiceTest {
     @Test
     void shouldRejectExpiredRefreshToken() {
         JwtService alreadyExpired = new JwtService(SECRET, 60, -1);
-        String refresh = alreadyExpired.generateRefreshToken("alice", 0);
+        String refresh = alreadyExpired.generateRefreshToken(1L, "alice", 0);
 
         assertTrue(jwtService.readRefreshToken(refresh).isEmpty());
     }
 
     @Test
     void shouldKeepTheTokenVersionOfTheUser() {
-        assertEquals(Optional.of(new SessionToken("alice", 7)),
-                jwtService.readAccessToken(jwtService.generateToken("alice", 7)));
-        assertEquals(Optional.of(new SessionToken("alice", 7)),
-                jwtService.readRefreshToken(jwtService.generateRefreshToken("alice", 7)));
+        assertEquals(Optional.of(new SessionToken(1, "alice", 7)),
+                jwtService.readAccessToken(jwtService.generateToken(1L, "alice", 7)));
+        assertEquals(Optional.of(new SessionToken(1, "alice", 7)),
+                jwtService.readRefreshToken(jwtService.generateRefreshToken(1L, "alice", 7)));
+    }
+
+    // A token signed with the right key but without the claims this class writes
+    private static JwtBuilder signedToken() {
+        return Jwts.builder()
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
-    void tokenWithoutVersionClaimBelongsToVersionZero() {
-        // Tokens issued before the version claim existed
-        String token = Jwts.builder()
-                .subject("alice")
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
-                .compact();
+    void tokenIssuedBeforeTheUserIdIsRejected() {
+        // Tokens issued before HH-107 had the username as subject and no "username" claim
+        String token = signedToken().subject("alice").claim("type", "access").claim("ver", 0).compact();
 
-        assertEquals(Optional.of(new SessionToken("alice", 0)), jwtService.readAccessToken(token));
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutUsernameIsRejected() {
+        String token = signedToken().subject("1").claim("type", "access").claim("ver", 0).compact();
+
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutTypeIsRejected() {
+        String token = signedToken().subject("1").claim("username", "alice").claim("ver", 0).compact();
+
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
+        assertTrue(jwtService.readRefreshToken(token).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutVersionIsRejected() {
+        String token = signedToken().subject("1").claim("username", "alice").claim("type", "access").compact();
+
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
     }
 
     @Test
     void tokenWithANonNumericVersionIsRejected() {
-        String token = Jwts.builder()
-                .subject("alice")
-                .claim("ver", "latest")
-                .expiration(Date.from(Instant.now().plusSeconds(60)))
-                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
-                .compact();
+        String token = signedToken().subject("1").claim("username", "alice").claim("type", "access")
+                .claim("ver", "latest").compact();
+
+        assertTrue(jwtService.readAccessToken(token).isEmpty());
+    }
+
+    @Test
+    void tokenWithoutSubjectIsRejected() {
+        String token = signedToken().claim("username", "alice").claim("type", "access").claim("ver", 0).compact();
 
         assertTrue(jwtService.readAccessToken(token).isEmpty());
     }

@@ -9,11 +9,12 @@ import java.util.Optional;
 /**
  * Decides whether the access token of a request opens a session (used by the JWT filter of the security chain).
  * <p>
- * A signed, unexpired token is not enough: its version must still be the current token version of its user, which
- * is read from the database on every request. So a logout or a password change ({@code User#revokeTokens()}) rejects
- * the old tokens at once. Deleting or renaming the user rejects them too, but only while no new account takes that
- * username, because tokens identify the user by its username. Users are not cached; if a cache of users is added, it
- * must be evicted whenever the version changes.
+ * A signed, unexpired token is not enough: the user with the id of the token must still exist, have the username of
+ * the token and have its version as the current token version. This is read from the database on every request. So a
+ * logout or a password change ({@code User#revokeTokens()}) rejects the old tokens at once, and so do a rename (the
+ * username no longer matches) and a deletion (the id no longer exists), even if a new account takes that username. A
+ * rename does not change the version: renaming the account back to the old username accepts its tokens again.
+ * Users are not cached; if a cache of users is added, it must be evicted whenever the username or version changes.
  */
 @Service
 public class SessionService {
@@ -37,7 +38,7 @@ public class SessionService {
     }
 
     private boolean isCurrent(SessionToken token) {
-        return userRepository.findTokenVersionByUsername(token.username())
+        return userRepository.findTokenVersion(token.userId(), token.username())
                 .filter(version -> version == token.version())
                 .isPresent();
     }

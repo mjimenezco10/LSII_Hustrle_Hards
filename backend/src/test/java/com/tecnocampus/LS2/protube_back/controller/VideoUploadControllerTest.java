@@ -98,7 +98,7 @@ class VideoUploadControllerTest {
     @BeforeEach
     void setUp() {
         userRepository.save(new User("alice", "alice@example.com", "hash"));
-        token = jwtService.generateToken("alice", 0);
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
     }
 
     private static MockMultipartFile metadata(String json) {

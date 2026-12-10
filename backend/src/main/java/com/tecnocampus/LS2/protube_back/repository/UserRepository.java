@@ -24,7 +24,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByGoogleId(String googleId);
 
-    // Read on every authenticated request: only the version, without loading the whole user
-    @Query("SELECT u.tokenVersion FROM User u WHERE u.username = :username")
-    Optional<Long> findTokenVersionByUsername(@Param("username") String username);
+    // Read on every authenticated request: only the version, without loading the whole user. Empty if the user was
+    // deleted (no such id) or renamed (the id has another username)
+    @Query("SELECT u.tokenVersion FROM User u WHERE u.id = :id AND u.username = :username")
+    Optional<Long> findTokenVersion(@Param("id") long id, @Param("username") String username);
 }
