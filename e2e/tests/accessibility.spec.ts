@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { findInVideoGrid, loginAsNewUser, registerNewUser, SEED_VIDEOS, uploadVideoAs, userMenu } from './support';
+import {
+  findInVideoGrid,
+  loginAsNewUser,
+  publishVideoTheServerRejects,
+  registerNewUser,
+  SEED_VIDEOS,
+  uploadVideoAs,
+  userMenu,
+  VIDEO_CONTENT_ERROR,
+} from './support';
 
 // WCAG 2.1 level A and AA, the level the design system asks for (docs/DESIGN_SYSTEM.md)
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -61,6 +70,10 @@ for (const theme of THEMES) {
 
       await page.goto('/upload');
       await expectNoViolations(page, page.getByRole('heading', { level: 1 }));
+
+      // US-06: the upload form with an error of the server next to the video file
+      await publishVideoTheServerRejects(page, `A11y rejected ${Date.now()}`);
+      await expectNoViolations(page, page.getByText(VIDEO_CONTENT_ERROR).first());
 
       await page.goto('/settings');
       await expectNoViolations(page, page.getByRole('heading', { level: 1 }));
