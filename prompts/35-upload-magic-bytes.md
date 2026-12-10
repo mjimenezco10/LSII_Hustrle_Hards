@@ -49,3 +49,7 @@ Empieza por "Antes de empezar".
 
 * The header is read through `MultipartFile.getInputStream()` with `readNBytes`, so only the first bytes are read and
   the file is never loaded whole into memory.
+* Follow-up in the same conversation: the AI proposed the same check for the thumbnail (PNG `89 50 4E 47`, JPEG
+  `FF D8 FF`, WebP `RIFF....WEBP`) and the author answered "Sí a la miniatura, hazlo y luego push" ("Yes to the
+  thumbnail, do it and then push"). It uses the key `error.upload.thumbnail.content` on the field `thumbnail`.
+  Avatars (US-03) are uploaded through another service and are not checked here.
