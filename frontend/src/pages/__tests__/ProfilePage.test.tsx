@@ -187,7 +187,9 @@ describe('ProfilePage', () => {
 
   describe('own profile', () => {
     it('edits the description, location and website and shows them at once', async () => {
-      const user = userEvent.setup();
+      // HH-111: no timer between keys, and each field is pasted (one input event) instead of typed key by key; typing
+      // ~50 keys took over 1.3 s in the full suite with coverage
+      const user = userEvent.setup({ delay: null });
       mockedUpdate.mockResolvedValue({
         ...aliceProfile,
         description: 'Now I film rivers.',
@@ -201,19 +203,20 @@ describe('ProfilePage', () => {
       const description = screen.getByLabelText('Description');
       expect(description).toHaveValue('I film mountains.');
       await user.clear(description);
-      await user.type(description, 'Now I film rivers.');
+      await user.paste('Now I film rivers.');
       await user.clear(screen.getByLabelText('Location'));
-      await user.type(screen.getByLabelText('Location'), 'Girona');
+      await user.paste('Girona');
       await user.clear(screen.getByLabelText('Website'));
-      await user.type(screen.getByLabelText('Website'), 'https://rivers.example.com');
+      await user.paste('https://rivers.example.com');
       await user.click(screen.getByRole('button', { name: 'Save profile' }));
 
+      // The outcome first, then what was sent
+      expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
       expect(mockedUpdate).toHaveBeenCalledWith({
         description: 'Now I film rivers.',
         location: 'Girona',
         website: 'https://rivers.example.com',
       });
-      expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
       const header = screen.getByRole('banner');
       expect(within(header).getByText('Now I film rivers.')).toBeInTheDocument();
       expect(within(header).getByText('Girona')).toBeInTheDocument();
