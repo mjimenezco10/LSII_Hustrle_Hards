@@ -1,0 +1,15 @@
+{
+  "id": "sample-game-of-life",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Game of Life",
+  "user": "ProTube Samples",
+  "timestamp": 1733529600,
+  "meta": {
+    "description": "Conway's Game of Life on a small board, cells fading as they die. #simulation",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1733533200, "like_count": 1 }
+    ]
+  }
+}
