@@ -71,6 +71,15 @@ class VideosControllerTest {
                 .andExpect(jsonPath("$.totalPages").value(3));
     }
 
+    // ADR 0004: an invalid token does not stop the filter chain; the request goes on as a visitor, so a public route
+    // still answers (a private one answers 401, see AuthControllerTest)
+    @Test
+    void aPublicRouteStillAnswersWithAnInvalidToken() throws Exception {
+        mockMvc.perform(get("/api/videos").param("size", "2").header("Authorization", "Bearer not-a-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)));
+    }
+
     @Test
     void returnsTheLastPartialPage() throws Exception {
         mockMvc.perform(get("/api/videos").param("page", "2").param("size", "2"))
