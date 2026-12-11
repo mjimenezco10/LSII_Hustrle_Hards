@@ -184,6 +184,34 @@ sudo docker save protube-frontend:1.0.1 | sudo k3s ctr images import -
 
 Before applying a manifest with new image tags, change the backend and frontend `image` values to those tags. Do not delete the PostgreSQL PVC or the host video directory during an application update.
 
+### First update to a version with Flyway
+
+The versions after commit `98b0a7b` change the schema with Flyway migrations instead of Hibernate
+([ADR 0004](./adr/0004-flyway-migrations.md)). The database of the Pi was created before that: on the first start Flyway
+marks it as being at V1 and runs V2, which adds `users.token_version` if it is missing. No data is deleted. In addition
+to the steps above:
+
+1. Back up the database first and check that the file is not empty:
+   ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube protube > protube-before-flyway.sql
+   ```
+2. Remove the old override from the ConfigMap; with it Hibernate would keep changing the schema on its own. Remove the
+   same line from your copy of `configmap.yaml`:
+   ```bash
+   sudo k3s kubectl -n protube patch configmap protube-config --type=json \
+     -p '[{"op":"remove","path":"/data/SPRING_JPA_HIBERNATE_DDL_AUTO"}]'
+   ```
+3. Apply the manifest with the new image tags and check the migration:
+   ```bash
+   sudo k3s kubectl -n protube logs deployment/backend | grep -i -E "flyway|migrat|baselin|Schema-validation"
+   sudo k3s kubectl -n protube exec deployment/postgres -- psql -U protube -d protube \
+     -c "select version, type, success from flyway_schema_history"
+   ```
+   Expected: version 1 with type `BASELINE` and version 2 with type `SQL`, both successful.
+
+If the backend does not start, the data is still there: go back to the previous image, which ignores the
+`flyway_schema_history` table and the new column, and look at the log.
+
 ## Limitations and operational notes
 
 - This is a single-node cluster; the Raspberry Pi is a single point of failure.

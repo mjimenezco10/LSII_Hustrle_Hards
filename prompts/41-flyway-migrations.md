@@ -29,3 +29,13 @@ Hoy el esquema lo crea Hibernate con ddl-auto=update en todos los perfiles, sin 
 - Documenta en DEVELOPMENT.md cómo añadir una migración, y añade un ADR con la decisión (Flyway vs Liquibase, baseline).
 - Esta tarea es delicada: antes de abrir el PR, dime explícitamente si algo podría romper la base de datos de la Raspberry Pi.
 ```
+
+## Notes
+
+* V1 was checked with `pg_dump`: the database created by V1 and the one created by Hibernate give the same file.
+* `V2__add_users_token_version.sql` is not in the prompt. The version deployed on the Raspberry Pi (`43982a2`) and the
+  local Docker database were created before `users.token_version`: with only the baseline, `validate` stopped the
+  startup (`missing column [token_version]`).
+* `SPRING_JPA_HIBERNATE_DDL_AUTO: update` was also set in `compose.yaml` and in the ConfigMap example, and would have
+  overridden `validate`.
+* The next tasks of the same prompt that change the schema start at V3.
