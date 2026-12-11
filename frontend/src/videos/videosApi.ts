@@ -73,7 +73,7 @@ export type VideoDetail = {
   tags: string[];
   category: VideoCategory | null;
   ageRestricted: boolean;
-  /** Username of the user who uploaded it, the only one who can edit it (US-07); null for imported videos */
+  /** Username of the user who uploaded it, the only one who can edit (US-07) or delete it; null for imported videos */
   uploader: string | null;
   comments: VideoComment[];
 };
@@ -199,6 +199,14 @@ export type VideoChanges = Pick<UploadMetadata, 'title' | 'description' | 'tags'
 export async function updateVideo(id: number, changes: VideoChanges): Promise<VideoDetail> {
   const response = await axios.put<VideoDetail>(`${getEnv().API_BASE_URL}/videos/${id}`, changes);
   return response.data;
+}
+
+/**
+ * Deletes a video of the logged-in user, with its comments, ratings and files. The backend answers 403 for someone
+ * else's video.
+ */
+export async function deleteVideo(id: number): Promise<void> {
+  await axios.delete(`${getEnv().API_BASE_URL}/videos/${id}`);
 }
 
 /**

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,8 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -89,6 +92,17 @@ class AnalyticsControllerTest {
         mockMvc.perform(username == null ? request : asUser(request, username)).andExpect(status().isNoContent());
     }
 
+    private void rate(Long videoId, String username, int score) throws Exception {
+        mockMvc.perform(asUser(put("/api/videos/" + videoId + "/rating"), username)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"score\": " + score + "}"))
+                .andExpect(status().isOk());
+    }
+
+    private void favourite(Long videoId, String username) throws Exception {
+        mockMvc.perform(asUser(put("/api/favourites/" + videoId), username)).andExpect(status().isOk());
+    }
+
     @Test
     void theUserSeesTheTotalsAndEachOfTheirVideos() throws Exception {
         view(aliceOlderVideoId, null);
@@ -119,6 +133,39 @@ class AnalyticsControllerTest {
                 // The views just recorded are dated today, the last day of the chart
                 .andExpect(jsonPath("$.dailyViews", hasSize(30)))
                 .andExpect(jsonPath("$.dailyViews[29].views").value(4));
+    }
+
+    @Test
+    void eachVideoShowsItsRatingsAndFavourites() throws Exception {
+        rate(aliceOlderVideoId, "bob", 5);
+        rate(aliceOlderVideoId, "carol", 4);
+        // Rating again changes the score: it is not a third rating
+        rate(aliceOlderVideoId, "carol", 2);
+        favourite(aliceOlderVideoId, "bob");
+        favourite(aliceOlderVideoId, "carol");
+        // Another owner's video never counts in Alice's
+        rate(carolVideoId, "bob", 1);
+        favourite(carolVideoId, "bob");
+
+        mockMvc.perform(asUser(get("/api/analytics"), "alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.videos", hasSize(2)))
+                .andExpect(jsonPath("$.videos[1].title").value("Older video"))
+                .andExpect(jsonPath("$.videos[1].averageRating").value(3.5))
+                .andExpect(jsonPath("$.videos[1].ratings").value(2))
+                .andExpect(jsonPath("$.videos[1].favourites").value(2))
+                // The other counters are not multiplied by the ratings and favourites
+                .andExpect(jsonPath("$.videos[1].comments").value(2))
+                .andExpect(jsonPath("$.videos[1].commentLikes").value(5));
+    }
+
+    @Test
+    void aVideoWithoutRatingsHasNoAverageInsteadOfAZero() throws Exception {
+        mockMvc.perform(asUser(get("/api/analytics"), "alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.videos[0].averageRating").value(nullValue()))
+                .andExpect(jsonPath("$.videos[0].ratings").value(0))
+                .andExpect(jsonPath("$.videos[0].favourites").value(0));
     }
 
     @Test

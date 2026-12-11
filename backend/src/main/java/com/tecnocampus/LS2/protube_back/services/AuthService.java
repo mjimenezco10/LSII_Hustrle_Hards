@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -56,15 +57,26 @@ public class AuthService {
     }
 
     /**
-     * US-02: checks the credentials and returns a token for the session.
+     * US-02: checks the credentials and returns a token for the session. The {@code username} of the request is the
+     * username or the email of the account.
+     *
+     * @throws InvalidCredentialsException if there is no such account or the password is wrong, always with the same
+     *                                     message
      */
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        User user = userRepository.findByUsername(request.username().trim())
+        User user = findByUsernameOrEmail(request.username().trim())
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
 
         return session(user);
+    }
+
+    // Usernames cannot contain '@' (RegisterRequest) and every email does, so a text never matches two accounts
+    private Optional<User> findByUsernameOrEmail(String usernameOrEmail) {
+        return usernameOrEmail.contains("@")
+                ? userRepository.findByEmailIgnoreCase(usernameOrEmail)
+                : userRepository.findByUsername(usernameOrEmail);
     }
 
     /**

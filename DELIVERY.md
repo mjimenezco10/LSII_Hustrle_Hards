@@ -50,7 +50,7 @@ volumes, so the next start imports the store again from scratch.
 
 **Test users:** the repository ships no accounts or passwords. Open http://localhost:8080, go to **Log in** and create
 an account (username of 3–30 letters, digits, `_`, `.` or `-`; password of at least 8 characters); it is logged in
-straight away and can upload, comment, rate, subscribe and add favourites. A second account is useful to check
+straight away, can log in later with the username or the email, and can upload, comment, rate, subscribe and add favourites. A second account is useful to check
 subscriptions and comments from another user. "Sign in with Google" only shows up when
 `ENV_PROTUBE_GOOGLE_CLIENT_ID` is set.
 
@@ -85,7 +85,7 @@ deployment are created on the cluster only ([k8s/secrets.example.yaml](./k8s/sec
 | REST API documentation (Swagger UI) | http://localhost:8082/swagger-ui.html (served by the backend; nginx does not expose it on 8080) |
 | Frontend code documentation (TypeDoc) | `cd frontend && npm run docs` → `frontend/docs/index.html` |
 | Coverage reports | `backend/target/site/jacoco/index.html`, `frontend/coverage/`; also artifacts of every CI run |
-| E2E tests (Playwright) | `cd e2e && npm test` (15 specs) |
+| E2E tests (Playwright) | `cd e2e && npm test` (16 specs) |
 | Code quality | SonarCloud: the CI analysis with the backend and frontend coverage goes to the project `VegaAlbert_LSII_Hustrle_Hards` (the `SONAR_TOKEN` secret is Albert Vega's, only his account can open it); the [public project](https://sonarcloud.io/summary/overall?id=mjimenezco10_LSII_Hustrle_Hards&branch=develop) linked from every PR is the automatic analysis (quality gate, no coverage). Local SonarQube with `docker compose --profile sonar` |
 | Architecture decisions (ADRs) | [docs/adr/](./docs/adr/README.md) |
 | Jira board (backlog, sprints, epics) | [edu-team-j0v8m15u.atlassian.net/jira/software/projects/HH/boards/4](https://edu-team-j0v8m15u.atlassian.net/jira/software/projects/HH/boards/4) |
@@ -113,7 +113,7 @@ the README.
 
 | Improvement | Jira | Degree | Detail | Evidence |
 |---|---|---|---|---|
-| Authentication with OAuth (Google) | [HH-70] | ✅ | "Sign in with Google" next to the username/password login. The backend verifies the Google ID token (signature, audience, expiry) and creates or links the account by email. Sessions use a short access token plus a refresh token. The client id is configured only in the backend and read by the frontend at runtime. | `GoogleTokenVerifier`, `AuthService`, [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md), E2E `auth.spec.ts` |
+| Authentication with OAuth (Google) | [HH-70] | ✅ | "Sign in with Google" next to the login with username or email and password. The backend verifies the Google ID token (signature, audience, expiry) and creates or links the account by email. Sessions use a short access token plus a refresh token. The client id is configured only in the backend and read by the frontend at runtime. | `GoogleTokenVerifier`, `AuthService`, [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md), E2E `auth.spec.ts` |
 | Edit and delete comments | — | ✅ | The author edits a comment in its place (shown as edited) or deletes it. A deleted comment with replies stays as "[deleted]", without its text nor its author, until its last reply is gone. | `CommentService`, E2E `comments.spec.ts` |
 | Rating videos | [HH-71] | ✅ | 1 to 5 stars per user and video; the average and the number of ratings are public, and a user can change their rating. | `RatingService`, `StarRating*`, E2E `ratings.spec.ts` |
 | Dark mode | [HH-72] | ✅ | Light, dark and system themes, remembered between visits. Every page passes the accessibility checks in both themes. | `ThemeProvider`, E2E `theme.spec.ts`, `accessibility.spec.ts` |
@@ -122,6 +122,7 @@ the README.
 | Mobile / responsiveness | [HH-91] | ✅ | Grid, player, user menu, forms and analytics adapt from 320 px phones to tablets, with no horizontal scroll. | E2E `responsive.spec.ts` (US-14 in REQUIREMENT.md), phone screenshot in section 3 |
 | Favourite videos | [HH-90] | ✅ | Mark or unmark a video as favourite and list the favourites at `/favourites`. | `FavouriteService`, E2E `favourites.spec.ts` (US-12) |
 | Subscriptions to other users | [HH-89] | ✅ | Subscribe to the channel of any video (uploaded or imported), `/subscriptions` page, subscriber count in Analytics. | `SubscriptionService`, E2E `subscriptions.spec.ts` (US-13) |
+| Delete your own videos | — | ✅ | The owner deletes a video from its page, after confirming; its comments, ratings, favourites, views and files go with it. | `VideoDeletionService`, E2E `delete-video.spec.ts` |
 | Settings and account management | — | ✅ | Text size, autoplay and playback speed preferences; change username, email and password; delete the account with everything it wrote. Validated by the professor as an extension of the MVP. | `AccountService`, `AccountDeletionService`, E2E `settings.spec.ts` |
 
 ### Engineering
@@ -135,7 +136,7 @@ the README.
 | Design patterns | [HH-93] | ✅ | Strategy (`MediaStorage`), static factory methods (`*Response.from`), Observer (`MediaCleanupEvent` deletes unused files after the commit), Chain of Responsibility (`JwtAuthenticationFilter` in the Spring Security chain) and Proxy (Spring Cache on the video pages), each recorded as an ADR (the last two in HH-117). | [docs/adr/](./docs/adr/README.md) |
 | Documentation (Swagger, JSDoc) | [HH-92] | ✅ | OpenAPI description with `@Operation` and the responses of every endpoint (Swagger UI); JSDoc on every frontend export, published as TypeDoc HTML. | `OpenApiConfig`, PR #79, PR #80 |
 | Kubernetes deployment | [HH-79] | 🟡 | K3s single-node cluster on a Raspberry Pi 4, reachable from the Internet through a Cloudflare tunnel. Limitations: one node, temporary Quick Tunnel URL, no S3/Redis. See section 3. | [k8s/](./k8s), [docs/KUBERNETES_DEPLOYMENT.md](./docs/KUBERNETES_DEPLOYMENT.md) |
-| E2E tests | NFR-02 | ✅ | Playwright suite of 15 specs that starts its own backend, frontend and throwaway PostgreSQL, and runs in the CI on every PR. | `e2e/` |
+| E2E tests | NFR-02 | ✅ | Playwright suite of 16 specs that starts its own backend, frontend and throwaway PostgreSQL, and runs in the CI on every PR. | `e2e/` |
 | CI pipeline | NFR-04 | ✅ | Build, unit tests with coverage, lint, format check, E2E and SonarCloud on every PR to `develop` and `main`. | `.github/workflows/main.yml` |
 | Deploy on a hyperscaler | — | ❌ | Not done: Vercel was evaluated in Sprint 4 but only covered the frontend, so the team deployed on Kubernetes instead. | Sprint 4 retrospective ([HH-58]) |
 | Microservices / hexagonal architecture | — | ❌ | Not done: the backend is a layered monolith (controller → service → repository). | — |

@@ -189,6 +189,16 @@ class VideoPagesCacheTest {
     }
 
     @Test
+    void deletingAVideoRemovesTheCachedPages() throws Exception {
+        mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(delete("/api/videos/" + aliceVideoId).header("Authorization", bearer("alice")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
     void deletingTheAccountRemovesTheCachedPages() throws Exception {
         mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.totalElements").value(1));
 

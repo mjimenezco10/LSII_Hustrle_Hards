@@ -51,7 +51,7 @@ test.describe("Authentication", () => {
 
     // Login
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await page.getByLabel("Username").fill(user.username);
+    await page.getByLabel("Username or email").fill(user.username);
     await page.getByLabel("Password", { exact: true }).fill(user.password);
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
@@ -199,14 +199,53 @@ test.describe("Authentication", () => {
 
   test("a wrong password is rejected", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Username").fill("nobody_e2e");
+    await page.getByLabel("Username or email").fill("nobody_e2e");
     await page.getByLabel("Password", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
 
     await expect(page.getByRole("alert")).toHaveText(
-      "Invalid username or password",
+      "Invalid username, email or password",
     );
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  for (const [description, typed] of [
+    ["the email", (email: string) => email],
+    ["the email in upper case", (email: string) => email.toUpperCase()],
+  ] as const) {
+    test(`a registered user logs in with ${description}`, async ({
+      page,
+      request,
+    }) => {
+      const user = await registerNewUser(request);
+
+      await page.goto("/login");
+      await page.getByLabel("Username or email").fill(typed(user.email));
+      await page.getByLabel("Password", { exact: true }).fill(user.password);
+      await page.getByRole("button", { name: "Login", exact: true }).click();
+
+      await expect(page).toHaveURL(/\/$/);
+      await expect(userMenu(page, user.username)).toBeVisible();
+    });
+  }
+
+  test("an email without an account is rejected with the same error", async ({
+    page,
+  }) => {
+    const nobody = newUser("nobody");
+
+    await page.goto("/login");
+    await page.getByLabel("Username or email").fill(nobody.email);
+    await page.getByLabel("Password", { exact: true }).fill(nobody.password);
+    await page.getByRole("button", { name: "Login", exact: true }).click();
+
+    await expect(page.getByRole("alert")).toHaveText(
+      "Invalid username, email or password",
+    );
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole("heading", { name: "Log in", exact: true }),
+    ).toBeVisible();
   });
 
   test("registering an existing username shows the error of the backend", async ({

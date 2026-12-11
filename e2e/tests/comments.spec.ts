@@ -45,7 +45,7 @@ test.describe('Comment on a video', () => {
     await page.getByRole('link', { name: 'Log in to comment' }).click();
 
     await expect(page).toHaveURL(/\/login$/);
-    await page.getByLabel('Username').fill(user.username);
+    await page.getByLabel('Username or email').fill(user.username);
     await page.getByLabel('Password', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
 

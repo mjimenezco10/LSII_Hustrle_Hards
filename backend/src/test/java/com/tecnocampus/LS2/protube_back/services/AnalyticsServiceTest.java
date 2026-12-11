@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.tecnocampus.LS2.protube_back.controller.dto.AnalyticsResponse;
 import com.tecnocampus.LS2.protube_back.controller.dto.DailyViewsResponse;
+import com.tecnocampus.LS2.protube_back.controller.dto.VideoAnalyticsResponse;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.domain.Video;
 import com.tecnocampus.LS2.protube_back.domain.VideoView;
@@ -65,8 +66,10 @@ class AnalyticsServiceTest {
     void addsUpTheCountersOfEveryVideoOfTheUser() {
         when(userRepository.existsByUsername("alice")).thenReturn(true);
         when(videoRepository.findStatisticsByUploader("alice")).thenReturn(List.of(
-                new VideoStatistics(2L, "Second", "2.jpg", Instant.parse("2026-11-10T10:00:00Z"), 5, 2, 3, 7),
-                new VideoStatistics(1L, "First", "1.jpg", Instant.parse("2026-11-01T10:00:00Z"), 1, 0, 0, 0)));
+                new VideoStatistics(2L, "Second", "2.jpg", Instant.parse("2026-11-10T10:00:00Z"),
+                        5, 2, 3, 7, null, 0, 0),
+                new VideoStatistics(1L, "First", "1.jpg", Instant.parse("2026-11-01T10:00:00Z"),
+                        1, 0, 0, 0, null, 0, 0)));
         when(videoViewRepository.findViewDatesOfUploaderSince(anyString(), any())).thenReturn(List.of());
 
         AnalyticsResponse analytics = analyticsService.getAnalytics("alice");
@@ -83,10 +86,28 @@ class AnalyticsServiceTest {
     }
 
     @Test
+    void roundsTheAverageRatingAndKeepsItNullWithoutRatings() {
+        when(userRepository.existsByUsername("alice")).thenReturn(true);
+        when(videoRepository.findStatisticsByUploader("alice")).thenReturn(List.of(
+                new VideoStatistics(2L, "Rated", "2.jpg", NOW, 0, 0, 0, 0, 4.4666, 3, 2),
+                new VideoStatistics(1L, "Not rated", "1.jpg", NOW, 0, 0, 0, 0, null, 0, 0)));
+        when(videoViewRepository.findViewDatesOfUploaderSince(anyString(), any())).thenReturn(List.of());
+
+        List<VideoAnalyticsResponse> videos = analyticsService.getAnalytics("alice").videos();
+
+        assertEquals(4.5, videos.get(0).averageRating());
+        assertEquals(3, videos.get(0).ratings());
+        assertEquals(2, videos.get(0).favourites());
+        assertNull(videos.get(1).averageRating());
+        assertEquals(0, videos.get(1).ratings());
+        assertEquals(0, videos.get(1).favourites());
+    }
+
+    @Test
     void groupsTheViewsOfTheLast30DaysByDayFillingTheDaysWithoutViews() {
         when(userRepository.existsByUsername("alice")).thenReturn(true);
         when(videoRepository.findStatisticsByUploader("alice")).thenReturn(List.of(
-                new VideoStatistics(1L, "First", "1.jpg", NOW, 3, 0, 0, 0)));
+                new VideoStatistics(1L, "First", "1.jpg", NOW, 3, 0, 0, 0, null, 0, 0)));
         Instant firstDay = Instant.parse("2026-10-19T00:00:00Z");
         when(videoViewRepository.findViewDatesOfUploaderSince("alice", firstDay)).thenReturn(List.of(
                 Instant.parse("2026-10-19T00:00:00Z"),

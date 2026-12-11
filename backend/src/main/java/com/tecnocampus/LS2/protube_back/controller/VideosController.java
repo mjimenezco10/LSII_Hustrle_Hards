@@ -16,6 +16,7 @@ import com.tecnocampus.LS2.protube_back.controller.dto.VideoSummaryResponse;
 import com.tecnocampus.LS2.protube_back.services.AnalyticsService;
 import com.tecnocampus.LS2.protube_back.services.CommentService;
 import com.tecnocampus.LS2.protube_back.services.RatingService;
+import com.tecnocampus.LS2.protube_back.services.VideoDeletionService;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.VideoUploadService;
 import jakarta.validation.Valid;
@@ -41,21 +42,23 @@ import org.springframework.web.multipart.MultipartFile;
 import java.net.URI;
 
 @RestController
-@Tag(name = "Videos", description = "List, search, play, upload, edit, rate and comment on videos")
+@Tag(name = "Videos", description = "List, search, play, upload, edit, delete, rate and comment on videos")
 @RequestMapping("/api/videos")
 public class VideosController {
 
     private final VideoService videoService;
     private final VideoUploadService videoUploadService;
+    private final VideoDeletionService videoDeletionService;
     private final CommentService commentService;
     private final RatingService ratingService;
     private final AnalyticsService analyticsService;
 
     public VideosController(VideoService videoService, VideoUploadService videoUploadService,
-                            CommentService commentService, RatingService ratingService,
-                            AnalyticsService analyticsService) {
+                            VideoDeletionService videoDeletionService, CommentService commentService,
+                            RatingService ratingService, AnalyticsService analyticsService) {
         this.videoService = videoService;
         this.videoUploadService = videoUploadService;
+        this.videoDeletionService = videoDeletionService;
         this.commentService = commentService;
         this.ratingService = ratingService;
         this.analyticsService = analyticsService;
@@ -114,6 +117,23 @@ public class VideosController {
                                                            @Valid @RequestBody UpdateVideoRequest request,
                                                            Authentication authentication) {
         return ResponseEntity.ok(videoService.updateVideo(id, authentication.getName(), request));
+    }
+
+    /**
+     * Deletes a video owned by the logged-in user, with its comments, ratings, favourites, views and files. Answers
+     * 204, 401 without a valid token, 403 if the video belongs to someone else and 404 if it does not exist.
+     */
+    @Operation(summary = "Delete a video",
+            description = "Deletes a video of the logged-in user with its comments, ratings, favourites, views and "
+                    + "files. It cannot be undone.")
+    @ApiResponse(responseCode = "204", description = "Video deleted")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "The video belongs to someone else")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteVideo(@PathVariable Long id, Authentication authentication) {
+        videoDeletionService.deleteVideo(id, authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     /**

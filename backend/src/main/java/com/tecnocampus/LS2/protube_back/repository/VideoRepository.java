@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearchRepository {
 
@@ -20,6 +21,14 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
     @Query("UPDATE Video v SET v.author = :author WHERE v.uploader = :uploader")
     int renameAuthorOfUploads(@Param("uploader") User uploader, @Param("author") String author);
 
+    /**
+     * Deleting a video: reads it and locks its row until the transaction ends. Comments, ratings, favourites and views
+     * added meanwhile wait for the lock, so none can appear between deleting them and deleting the video. Native
+     * because the PESSIMISTIC_WRITE of Hibernate is FOR NO KEY UPDATE, which does not stop rows that point to this one.
+     */
+    @Query(value = "SELECT * FROM videos WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Video> findByIdForDeletion(@Param("id") Long id);
+
     boolean existsByStoreId(String storeId);
 
     // US-13: a channel exists when at least one video has it as author
@@ -27,7 +36,7 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
 
     /**
      * US-11: counters of every video uploaded by {@code username}, newest first, in a single query (the correlated
-     * subqueries avoid loading the comments and views of each video one by one).
+     * subqueries avoid loading the comments, views, ratings and favourites of each video one by one).
      */
     @Query("""
             SELECT new com.tecnocampus.LS2.protube_back.repository.VideoStatistics(
@@ -35,7 +44,10 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v),
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v AND vw.viewer IS NOT NULL),
                 (SELECT count(c) FROM Comment c WHERE c.video = v AND c.deletedAt IS NULL),
-                (SELECT coalesce(sum(c.likeCount), 0L) FROM Comment c WHERE c.video = v))
+                (SELECT coalesce(sum(c.likeCount), 0L) FROM Comment c WHERE c.video = v),
+                (SELECT avg(r.score) FROM Rating r WHERE r.video = v),
+                (SELECT count(r) FROM Rating r WHERE r.video = v),
+                (SELECT count(f) FROM Favourite f WHERE f.video = v))
             FROM Video v
             WHERE v.uploader.username = :username
             ORDER BY v.publishedAt DESC, v.id DESC

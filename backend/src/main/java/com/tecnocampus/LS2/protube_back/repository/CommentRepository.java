@@ -79,4 +79,13 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             WHERE c.deletedAt IS NOT NULL AND NOT EXISTS (SELECT r.id FROM Comment r WHERE r.parent = c)
             """)
     int deleteEmptyThreads();
+
+    // Deleting a video: replies first, as they point to their top-level comment
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Comment c WHERE c.video.id = :videoId AND c.parent IS NOT NULL")
+    int deleteRepliesByVideoId(@Param("videoId") Long videoId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Comment c WHERE c.video.id = :videoId")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }
