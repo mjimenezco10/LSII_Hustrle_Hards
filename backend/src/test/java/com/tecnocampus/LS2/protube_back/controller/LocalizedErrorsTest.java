@@ -93,7 +93,7 @@ class LocalizedErrorsTest {
                         .content(BAD_LOGIN)
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "ca"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Nom d'usuari o contrasenya incorrectes"));
+                .andExpect(jsonPath("$.message").value("Nom d'usuari, correu electrònic o contrasenya incorrectes"));
     }
 
     @Test

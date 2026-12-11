@@ -43,15 +43,16 @@ describe('LoginPage', () => {
     renderLoginPage();
 
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username or email')).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
   });
 
-  it('requires username and password to log in', () => {
+  it('requires username or email and password to log in', () => {
     const { auth } = renderLoginPage();
 
     submit('Login');
 
-    expect(screen.getByText('Username is required')).toBeInTheDocument();
+    expect(screen.getByText('Username or email is required')).toBeInTheDocument();
     expect(screen.getByText('Password is required')).toBeInTheDocument();
     expect(auth.login).not.toHaveBeenCalled();
   });
@@ -59,7 +60,7 @@ describe('LoginPage', () => {
   it('logs in and calls onSuccess', async () => {
     const { auth, onSuccess } = renderLoginPage();
 
-    type('Username', ' alice ');
+    type('Username or email', ' alice ');
     type('Password', 'password123');
     submit('Login');
 
@@ -67,16 +68,27 @@ describe('LoginPage', () => {
     expect(auth.login).toHaveBeenCalledWith('alice', 'password123');
   });
 
+  it('logs in with the email in the same field', async () => {
+    const { auth, onSuccess } = renderLoginPage();
+
+    type('Username or email', ' Alice@Mail.com ');
+    type('Password', 'password123');
+    submit('Login');
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(auth.login).toHaveBeenCalledWith('Alice@Mail.com', 'password123');
+  });
+
   it('shows the error returned by the backend on wrong credentials', async () => {
     const { onSuccess } = renderLoginPage({
-      login: jest.fn().mockRejectedValue({ response: { data: { message: 'Invalid username or password' } } }),
+      login: jest.fn().mockRejectedValue({ response: { data: { message: 'Invalid username, email or password' } } }),
     });
 
-    type('Username', 'alice');
+    type('Username or email', 'alice');
     type('Password', 'wrong');
     submit('Login');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username, email or password');
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
@@ -169,22 +181,22 @@ describe('LoginPage', () => {
     it('links the login errors to their inputs and removes them once corrected', async () => {
       const user = userEvent.setup();
       renderLoginPage();
-      expect(field('Username')).not.toBeInvalid();
-      expect(field('Username')).not.toHaveAttribute('aria-describedby');
+      expect(field('Username or email')).not.toBeInvalid();
+      expect(field('Username or email')).not.toHaveAttribute('aria-describedby');
 
       await user.click(screen.getByRole('button', { name: 'Login' }));
 
-      expect(field('Username')).toBeInvalid();
-      expect(field('Username')).toHaveAccessibleDescription('Username is required');
+      expect(field('Username or email')).toBeInvalid();
+      expect(field('Username or email')).toHaveAccessibleDescription('Username or email is required');
       expect(field('Password')).toBeInvalid();
       expect(field('Password')).toHaveAccessibleDescription('Password is required');
 
-      await user.type(field('Username'), 'alice');
+      await user.type(field('Username or email'), 'alice');
       await user.type(field('Password'), 'password123');
       await user.click(screen.getByRole('button', { name: 'Login' }));
 
-      await waitFor(() => expect(field('Username')).not.toBeInvalid());
-      expect(field('Username')).not.toHaveAttribute('aria-describedby');
+      await waitFor(() => expect(field('Username or email')).not.toBeInvalid());
+      expect(field('Username or email')).not.toHaveAttribute('aria-describedby');
       expect(field('Password')).not.toBeInvalid();
       expect(field('Password')).not.toHaveAttribute('aria-describedby');
     });
@@ -279,6 +291,16 @@ describe('LoginPage', () => {
   describe('in another language', () => {
     afterEach(() => localStorage.clear());
 
+    it.each([
+      ['es', 'Nombre de usuario o correo electrónico'],
+      ['ca', "Nom d'usuari o correu electrònic"],
+    ])('labels the login field in %s', (language, label) => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      renderLoginPage({}, true);
+
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    });
+
     it('shows the form and its validation errors in Spanish', () => {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, 'es');
       renderLoginPage({}, true);
@@ -286,7 +308,7 @@ describe('LoginPage', () => {
       expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
       submit('Entrar');
 
-      expect(screen.getByText('El nombre de usuario es obligatorio')).toBeInTheDocument();
+      expect(screen.getByText('El nombre de usuario o el correo electrónico es obligatorio')).toBeInTheDocument();
       expect(screen.getByText('La contraseña es obligatoria')).toBeInTheDocument();
     });
 

@@ -45,10 +45,11 @@ public class AuthController {
     }
 
     @Operation(summary = "Log in",
-            description = "Logs in with username and password. Paste the returned token in \"Authorize\".")
+            description = "Logs in with the username or the email (both in the \"username\" field, the email in any case) "
+                    + "and the password. Paste the returned token in \"Authorize\".")
     @ApiResponse(responseCode = "200", description = "Session (access and refresh tokens, and the user)")
     @ApiResponse(responseCode = "400", description = "Invalid data")
-    @ApiResponse(responseCode = "401", description = "Wrong username or password",
+    @ApiResponse(responseCode = "401", description = "Wrong username, email or password",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {

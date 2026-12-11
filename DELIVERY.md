@@ -50,7 +50,7 @@ volumes, so the next start imports the store again from scratch.
 
 **Test users:** the repository ships no accounts or passwords. Open http://localhost:8080, go to **Log in** and create
 an account (username of 3–30 letters, digits, `_`, `.` or `-`; password of at least 8 characters); it is logged in
-straight away and can upload, comment, rate, subscribe and add favourites. A second account is useful to check
+straight away, can log in later with the username or the email, and can upload, comment, rate, subscribe and add favourites. A second account is useful to check
 subscriptions and comments from another user. "Sign in with Google" only shows up when
 `ENV_PROTUBE_GOOGLE_CLIENT_ID` is set.
 
@@ -113,7 +113,7 @@ the README.
 
 | Improvement | Jira | Degree | Detail | Evidence |
 |---|---|---|---|---|
-| Authentication with OAuth (Google) | [HH-70] | ✅ | "Sign in with Google" next to the username/password login. The backend verifies the Google ID token (signature, audience, expiry) and creates or links the account by email. Sessions use a short access token plus a refresh token. The client id is configured only in the backend and read by the frontend at runtime. | `GoogleTokenVerifier`, `AuthService`, [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md), E2E `auth.spec.ts` |
+| Authentication with OAuth (Google) | [HH-70] | ✅ | "Sign in with Google" next to the login with username or email and password. The backend verifies the Google ID token (signature, audience, expiry) and creates or links the account by email. Sessions use a short access token plus a refresh token. The client id is configured only in the backend and read by the frontend at runtime. | `GoogleTokenVerifier`, `AuthService`, [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md), E2E `auth.spec.ts` |
 | Rating videos | [HH-71] | ✅ | 1 to 5 stars per user and video; the average and the number of ratings are public, and a user can change their rating. | `RatingService`, `StarRating*`, E2E `ratings.spec.ts` |
 | Dark mode | [HH-72] | ✅ | Light, dark and system themes, remembered between visits. Every page passes the accessibility checks in both themes. | `ThemeProvider`, E2E `theme.spec.ts`, `accessibility.spec.ts` |
 | Internationalization (i18n) | [HH-73] | ✅ | English, Spanish and Catalan, detected from the browser and selectable in Settings. Backend error messages are translated too (`Accept-Language`). | `frontend/src/i18n/`, `messages_*.properties`, E2E `i18n.spec.ts` |
