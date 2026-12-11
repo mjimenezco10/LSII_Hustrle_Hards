@@ -92,6 +92,24 @@ export async function uploadVideoAs(
   return id as number;
 }
 
+/** Comments on a video as the given user through the API, or replies to the comment `replyTo`. Returns its id. */
+export async function commentAs(
+  request: APIRequestContext,
+  user: RegisteredUser,
+  videoId: number,
+  text: string,
+  replyTo?: number
+): Promise<number> {
+  const path = replyTo === undefined ? 'comments' : `comments/${replyTo}/replies`;
+  const created = await request.post(`${BACKEND_URL}/api/videos/${videoId}/${path}`, {
+    headers: { Authorization: `Bearer ${user.token}` },
+    data: { text },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = await created.json();
+  return id as number;
+}
+
 /** Rates a video from 1 to 5 as a new user through the API, for tests whose subject is not the rating. */
 export async function rateVideoAsNewUser(request: APIRequestContext, videoId: number, score: number): Promise<void> {
   const rater = await registerNewUser(request, 'rater');
@@ -104,13 +122,18 @@ export async function rateVideoAsNewUser(request: APIRequestContext, videoId: nu
 
 /**
  * Finds a video in the home grid as a user would: the grid shows the newest videos first, so when other tests have
- * uploaded enough videos the seed ones are on a later page, behind "Load more".
+ * uploaded enough videos the seed ones are on a later page, behind "Load more". `labels` are the names of the grid and
+ * of that button when the interface is not in English.
  */
-export async function findInVideoGrid(page: Page, title: string): Promise<Locator> {
-  const link = page.getByRole('list', { name: 'Videos' }).getByRole('link', { name: title });
+export async function findInVideoGrid(
+  page: Page,
+  title: string,
+  labels = { grid: 'Videos', loadMore: 'Load more' }
+): Promise<Locator> {
+  const link = page.getByRole('list', { name: labels.grid }).getByRole('link', { name: title });
   await expect(async () => {
     if (!(await link.isVisible())) {
-      await page.getByRole('button', { name: 'Load more' }).click({ timeout: 2_000 });
+      await page.getByRole('button', { name: labels.loadMore }).click({ timeout: 2_000 });
     }
     await expect(link).toBeVisible({ timeout: 2_000 });
   }).toPass();

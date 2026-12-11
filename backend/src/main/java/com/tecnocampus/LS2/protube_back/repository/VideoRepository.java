@@ -43,7 +43,7 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
                 v.id, v.title, v.thumbnailFile, v.publishedAt,
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v),
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v AND vw.viewer IS NOT NULL),
-                (SELECT count(c) FROM Comment c WHERE c.video = v),
+                (SELECT count(c) FROM Comment c WHERE c.video = v AND c.deletedAt IS NULL),
                 (SELECT coalesce(sum(c.likeCount), 0L) FROM Comment c WHERE c.video = v),
                 (SELECT avg(r.score) FROM Rating r WHERE r.video = v),
                 (SELECT count(r) FROM Rating r WHERE r.video = v),

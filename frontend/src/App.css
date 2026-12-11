@@ -280,6 +280,35 @@
   opacity: 0.7;
 }
 
+/* A deleted comment, only there for its replies */
+.comment-deleted {
+  color: var(--pt-text-secondary);
+  font-style: italic;
+}
+
+/* Question to confirm the deletion of a comment */
+.comment-delete {
+  padding: 0.75rem;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-md);
+  font-size: 0.9rem;
+}
+
+.comment-error {
+  margin: 0.5rem 0 0;
+  color: var(--pt-danger-text);
+  font-size: 0.875rem;
+}
+
+/* Focused by the code after deleting a comment: the outline is only for the keyboard, and the navbar must not cover it */
+#comments-title {
+  scroll-margin-top: calc(var(--pt-navbar-height) + 1rem);
+}
+
+#comments-title:focus:not(:focus-visible) {
+  outline: 0;
+}
+
 /* US-10: replies, nested under their comment without a card of their own */
 .comment-replies {
   display: flex;

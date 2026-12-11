@@ -6,7 +6,9 @@ import { AuthContext, type AuthContextValue } from '../../auth/authContext';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { fetchSubscription } from '../../subscriptions/subscriptionsApi';
 import {
+  deleteComment,
   deleteVideo,
+  editComment,
   fetchVideo,
   isNotFound,
   postComment,
@@ -18,7 +20,9 @@ import {
 
 jest.mock('../../videos/videosApi', () => ({
   ...jest.requireActual('../../videos/videosApi'),
+  deleteComment: jest.fn(),
   deleteVideo: jest.fn(),
+  editComment: jest.fn(),
   fetchVideo: jest.fn(),
   isNotFound: jest.fn(),
   postComment: jest.fn(),
@@ -77,8 +81,22 @@ const video: VideoDetail = {
       likeCount: 2,
       publishedAt: null,
       likedByMe: false,
+      username: null,
+      edited: false,
+      deleted: false,
       replies: [
-        { id: 3, author: 'carol', text: 'So true', likeCount: 0, publishedAt: null, likedByMe: false, replies: [] },
+        {
+          id: 3,
+          author: 'carol',
+          text: 'So true',
+          likeCount: 0,
+          publishedAt: null,
+          likedByMe: false,
+          username: null,
+          edited: false,
+          deleted: false,
+          replies: [],
+        },
       ],
     },
   ],
@@ -431,6 +449,9 @@ describe('VideoDetailPage', () => {
       likeCount: 0,
       publishedAt: new Date().toISOString(),
       likedByMe: false,
+      username: null,
+      edited: false,
+      deleted: false,
       replies: [],
     });
     renderAt('/videos/5', alice);
@@ -458,6 +479,9 @@ describe('VideoDetailPage', () => {
       likeCount: 0,
       publishedAt: new Date().toISOString(),
       likedByMe: false,
+      username: null,
+      edited: false,
+      deleted: false,
       replies: [],
     });
     renderAt('/videos/5', alice);
@@ -499,6 +523,67 @@ describe('VideoDetailPage', () => {
       'true'
     );
     expect(mockedSetCommentLike).toHaveBeenCalledWith(5, 3, true);
+  });
+
+  describe('your own comments', () => {
+    const comment = video.comments[0];
+    const mine = { ...comment, author: 'alice', username: 'alice' };
+    const myReply = { ...comment.replies[0], author: 'alice', username: 'alice' };
+
+    const remove = async (user: ReturnType<typeof userEvent.setup>) => {
+      (deleteComment as jest.Mock).mockResolvedValueOnce(undefined);
+      await user.click(await screen.findByRole('button', { name: 'Delete your comment' }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    };
+
+    it('shows the new text of an edited reply', async () => {
+      const user = userEvent.setup();
+      mockedFetchVideo.mockResolvedValueOnce({ ...video, comments: [{ ...comment, replies: [myReply] }] });
+      (editComment as jest.Mock).mockResolvedValueOnce({ ...myReply, text: 'So true!', edited: true });
+      renderAt('/videos/5', alice);
+
+      await user.click(await screen.findByRole('button', { name: 'Edit your comment' }));
+      await user.type(screen.getByRole('textbox', { name: 'Edit your comment' }), '!');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByText('So true!')).toBeInTheDocument();
+      expect(screen.getByText('(edited)')).toBeInTheDocument();
+      expect(screen.getByText('Great song')).toBeInTheDocument();
+    });
+
+    it('removes a comment without replies', async () => {
+      const user = userEvent.setup();
+      mockedFetchVideo.mockResolvedValueOnce({ ...video, comments: [{ ...mine, replies: [] }] });
+      renderAt('/videos/5', alice);
+
+      await remove(user);
+
+      expect(await screen.findByRole('heading', { name: 'Comments 0' })).toHaveFocus();
+      expect(screen.getByText('No comments yet.')).toBeInTheDocument();
+    });
+
+    it('keeps a comment with replies as deleted until its last reply is deleted', async () => {
+      const user = userEvent.setup();
+      mockedFetchVideo.mockResolvedValueOnce({
+        ...video,
+        comments: [{ ...mine, replies: [{ ...myReply, username: 'alice' }] }],
+      });
+      renderAt('/videos/5', alice);
+
+      await user.click((await screen.findAllByRole('button', { name: 'Delete your comment' }))[0]);
+      (deleteComment as jest.Mock).mockResolvedValueOnce(undefined);
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+
+      expect(await screen.findByText('[deleted]')).toBeInTheDocument();
+      expect(screen.queryByText('Great song')).not.toBeInTheDocument();
+      expect(screen.getByText('So true')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Comments 1' })).toBeInTheDocument();
+
+      await remove(user);
+
+      expect(await screen.findByText('No comments yet.')).toBeInTheDocument();
+      expect(screen.queryByText('[deleted]')).not.toBeInTheDocument();
+    });
   });
 
   it('asks anonymous visitors to log in to comment', async () => {

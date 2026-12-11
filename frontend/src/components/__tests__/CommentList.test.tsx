@@ -18,6 +18,9 @@ const comment = (
   likeCount,
   publishedAt,
   likedByMe: false,
+  username: null,
+  edited: false,
+  deleted: false,
   replies,
 });
 
@@ -35,7 +38,15 @@ const renderList = (comments: VideoComment[], form?: ReactNode) =>
       }}
     >
       <MemoryRouter>
-        <CommentList videoId={5} comments={comments} form={form} onReplyAdded={jest.fn()} onLikeChanged={jest.fn()} />
+        <CommentList
+          videoId={5}
+          comments={comments}
+          form={form}
+          onReplyAdded={jest.fn()}
+          onLikeChanged={jest.fn()}
+          onCommentEdited={jest.fn()}
+          onCommentDeleted={jest.fn()}
+        />
       </MemoryRouter>
     </AuthContext.Provider>,
     { wrapper: I18nProvider }
@@ -65,6 +76,13 @@ describe('CommentList', () => {
     // Only one level: replies cannot be answered
     expect(within(replies[0]).queryByRole('button', { name: /Reply to/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Replies to @user2' })).not.toBeInTheDocument();
+  });
+
+  it('does not count a deleted comment, only its replies', () => {
+    renderList([{ ...comment(1, 0, null, [comment(3, 0)]), author: '', text: '', deleted: true }]);
+
+    expect(screen.getByRole('heading', { name: 'Comments 1' })).toBeInTheDocument();
+    expect(screen.getByText('[deleted]')).toBeInTheDocument();
   });
 
   it('shows how long ago a comment was published', () => {

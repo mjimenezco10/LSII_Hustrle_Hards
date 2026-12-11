@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.controller.dto.ErrorResponse;
 import com.tecnocampus.LS2.protube_back.services.ChannelNotFoundException;
+import com.tecnocampus.LS2.protube_back.services.CommentAccessDeniedException;
 import com.tecnocampus.LS2.protube_back.services.CommentNotFoundException;
 import com.tecnocampus.LS2.protube_back.services.InvalidAccountChangeException;
 import com.tecnocampus.LS2.protube_back.services.InvalidRefreshTokenException;
@@ -155,6 +156,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(VideoNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleVideoNotFound(VideoNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(text(e)));
+    }
+
+    @ExceptionHandler(CommentAccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleCommentAccessDenied(CommentAccessDeniedException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(text(e)));
     }
 
     @ExceptionHandler(CommentNotFoundException.class)

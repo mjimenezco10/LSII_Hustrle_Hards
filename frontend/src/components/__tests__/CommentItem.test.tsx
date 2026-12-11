@@ -1,17 +1,21 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AxiosError, type AxiosResponse } from 'axios';
 import CommentItem from '../CommentItem';
 import { AuthContext, type AuthContextValue } from '../../auth/authContext';
-import { postReply, setCommentLike, type VideoComment } from '../../videos/videosApi';
+import { deleteComment, editComment, postReply, setCommentLike, type VideoComment } from '../../videos/videosApi';
 import { I18nProvider } from '../../i18n/I18nProvider';
 
 jest.mock('../../videos/videosApi', () => ({
   ...jest.requireActual('../../videos/videosApi'),
+  deleteComment: jest.fn(),
+  editComment: jest.fn(),
   postReply: jest.fn(),
   setCommentLike: jest.fn(),
 }));
+const mockedDeleteComment = deleteComment as jest.MockedFunction<typeof deleteComment>;
+const mockedEditComment = editComment as jest.MockedFunction<typeof editComment>;
 const mockedPostReply = postReply as jest.MockedFunction<typeof postReply>;
 const mockedSetCommentLike = setCommentLike as jest.MockedFunction<typeof setCommentLike>;
 
@@ -24,6 +28,9 @@ const bobComment = (overrides: Partial<VideoComment> = {}): VideoComment => ({
   likeCount: 2,
   publishedAt: null,
   likedByMe: false,
+  username: null,
+  edited: false,
+  deleted: false,
   replies: [],
   ...overrides,
 });
@@ -43,6 +50,8 @@ const httpError = (status: number) =>
 const renderItem = (user: AuthContextValue['user'], comment = bobComment()) => {
   const onReplyAdded = jest.fn();
   const onLikeChanged = jest.fn();
+  const onCommentEdited = jest.fn();
+  const onCommentDeleted = jest.fn();
   render(
     <AuthContext.Provider
       value={{
@@ -60,7 +69,14 @@ const renderItem = (user: AuthContextValue['user'], comment = bobComment()) => {
             path="/videos/:id"
             element={
               <ul>
-                <CommentItem videoId={5} comment={comment} onReplyAdded={onReplyAdded} onLikeChanged={onLikeChanged} />
+                <CommentItem
+                  videoId={5}
+                  comment={comment}
+                  onReplyAdded={onReplyAdded}
+                  onLikeChanged={onLikeChanged}
+                  onCommentEdited={onCommentEdited}
+                  onCommentDeleted={onCommentDeleted}
+                />
               </ul>
             }
           />
@@ -70,11 +86,13 @@ const renderItem = (user: AuthContextValue['user'], comment = bobComment()) => {
     </AuthContext.Provider>,
     { wrapper: I18nProvider }
   );
-  return { onReplyAdded, onLikeChanged };
+  return { onReplyAdded, onLikeChanged, onCommentEdited, onCommentDeleted };
 };
 
 describe('CommentItem', () => {
   beforeEach(() => {
+    mockedDeleteComment.mockReset();
+    mockedEditComment.mockReset();
     mockedPostReply.mockReset();
     mockedSetCommentLike.mockReset();
   });
@@ -189,6 +207,161 @@ describe('CommentItem', () => {
     expect(screen.getAllByRole('button', { name: /Reply to/ })).toHaveLength(1);
   });
 
+  describe('your own comment', () => {
+    const mine = (overrides: Partial<VideoComment> = {}) =>
+      bobComment({ author: 'alice', username: 'alice', text: 'My comment', ...overrides });
+    const httpErrorWith = (status: number, data: object) =>
+      new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, { status, data } as AxiosResponse);
+
+    it.each([
+      ['someone else', bobComment({ username: 'bob' }), alice],
+      ['an imported comment with your name', bobComment({ author: 'alice', username: null }), alice],
+      ['a visitor', bobComment({ username: null }), null],
+    ])('has no actions for %s', (_, comment, viewer) => {
+      renderItem(viewer, comment);
+
+      expect(screen.getByRole('button', { name: /Like comment/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Edit your comment' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete your comment' })).not.toBeInTheDocument();
+    });
+
+    it('is edited in its place', async () => {
+      const user = userEvent.setup();
+      const saved = mine({ text: 'My comment, better', edited: true });
+      mockedEditComment.mockResolvedValueOnce(saved);
+      const { onCommentEdited } = renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Edit your comment' }));
+      const box = screen.getByRole('textbox', { name: 'Edit your comment' });
+      expect(box).toHaveFocus();
+      expect(box).toHaveValue('My comment');
+      // Nothing to save yet
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.type(box, ', better  ');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(mockedEditComment).toHaveBeenCalledWith(5, 7, 'My comment, better');
+      expect(onCommentEdited).toHaveBeenCalledWith(saved);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Edit your comment' })).toHaveFocus();
+    });
+
+    it('cannot be left blank, and Cancel keeps the text', async () => {
+      const user = userEvent.setup();
+      renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Edit your comment' }));
+      await user.clear(screen.getByRole('textbox'));
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.getByText('My comment')).toBeInTheDocument();
+      expect(mockedEditComment).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [httpErrorWith(401, {}), 'Log in again to edit your comment.'],
+      [httpErrorWith(400, { message: 'Invalid', fieldErrors: { text: 'Comment is too long' } }), 'Comment is too long'],
+      [httpErrorWith(404, { message: 'Comment 7 not found' }), 'Comment 7 not found'],
+    ])('explains why it could not be edited (%#)', async (error, message) => {
+      const user = userEvent.setup();
+      mockedEditComment.mockRejectedValueOnce(error);
+      renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Edit your comment' }));
+      await user.type(screen.getByRole('textbox'), '!');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(screen.getByRole('textbox')).toHaveValue('My comment!');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('is deleted after confirming', async () => {
+      const user = userEvent.setup();
+      mockedDeleteComment.mockResolvedValueOnce(undefined);
+      const { onCommentDeleted } = renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Delete your comment' }));
+      expect(screen.getByRole('group', { name: 'Delete this comment? This cannot be undone.' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+      expect(mockedDeleteComment).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+
+      expect(mockedDeleteComment).toHaveBeenCalledWith(5, 7);
+      expect(onCommentDeleted).toHaveBeenCalledWith(7);
+    });
+
+    it('is kept with Cancel or Escape', async () => {
+      const user = userEvent.setup();
+      renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Delete your comment' }));
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('button', { name: 'Delete your comment' })).toHaveFocus();
+      await user.keyboard('{Enter}{Escape}');
+
+      expect(screen.queryByRole('group')).not.toBeInTheDocument();
+      expect(mockedDeleteComment).not.toHaveBeenCalled();
+    });
+
+    it('was already deleted in another tab', async () => {
+      const user = userEvent.setup();
+      mockedDeleteComment.mockRejectedValueOnce(httpErrorWith(404, {}));
+      const { onCommentDeleted } = renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Delete your comment' }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+
+      expect(onCommentDeleted).toHaveBeenCalledWith(7);
+    });
+
+    it.each([
+      [httpErrorWith(401, {}), 'Log in again to delete your comment.'],
+      [httpErrorWith(403, { message: 'You can only delete your own' }), 'You can only delete your own'],
+    ])('explains why it could not be deleted (%#)', async (error, message) => {
+      const user = userEvent.setup();
+      mockedDeleteComment.mockRejectedValueOnce(error);
+      const { onCommentDeleted } = renderItem(alice, mine());
+
+      await user.click(screen.getByRole('button', { name: 'Delete your comment' }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(screen.getByRole('button', { name: 'Yes, delete' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+      expect(onCommentDeleted).not.toHaveBeenCalled();
+    });
+
+    it('says that its replies stay', async () => {
+      const user = userEvent.setup();
+      renderItem(alice, mine({ replies: [bobComment({ id: 9 })] }));
+
+      await user.click(screen.getByRole('button', { name: 'Delete your comment' }));
+
+      expect(screen.getByRole('group', { name: /Its replies will stay/ })).toBeInTheDocument();
+    });
+  });
+
+  it('marks an edited comment', () => {
+    renderItem(null, bobComment({ edited: true }));
+
+    expect(screen.getByText('(edited)')).toBeInTheDocument();
+  });
+
+  it('only shows the replies of a deleted comment', () => {
+    renderItem(
+      alice,
+      bobComment({ author: '', text: '', deleted: true, replies: [bobComment({ id: 9, text: 'Still here' })] })
+    );
+
+    expect(screen.getByText('[deleted]')).toBeInTheDocument();
+    const replies = within(screen.getByRole('list', { name: 'Replies to a deleted comment' }));
+    expect(replies.getByText('Still here')).toBeInTheDocument();
+    // Only the like button of the reply
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
   describe('in another language', () => {
     afterEach(() => localStorage.clear());
 
@@ -198,6 +371,17 @@ describe('CommentItem', () => {
 
       expect(screen.getByRole('button', { name: 'Me gusta el comentario de @bob, 1 me gusta' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Responder a @bob' })).toHaveTextContent('Responder');
+    });
+
+    it('shows the actions of your own comment in Spanish', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem('protube.language', 'es');
+      renderItem(alice, bobComment({ author: 'alice', username: 'alice', edited: true }));
+
+      expect(screen.getByText('(editado)')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Editar tu comentario' })).toHaveTextContent('Editar');
+      await user.click(screen.getByRole('button', { name: 'Borrar tu comentario' }));
+      expect(screen.getByRole('button', { name: 'Sí, borrar' })).toBeInTheDocument();
     });
 
     it('shows the like error in Catalan', async () => {

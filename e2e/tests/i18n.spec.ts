@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SEED_VIDEOS } from './support';
+import { findInVideoGrid, SEED_VIDEOS } from './support';
 
 test.describe('Internationalization', () => {
   test('a visitor switches the interface to Catalan and it stays after a reload', async ({ page }) => {
@@ -14,9 +14,7 @@ test.describe('Internationalization', () => {
     await expect(page.getByRole('button', { name: 'Inicia la sessió', exact: true })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Cerca vídeos' })).toBeVisible();
     // The content of the videos is not translated, only the interface around it
-    await expect(
-      page.getByRole('list', { name: 'Vídeos' }).getByRole('link', { name: SEED_VIDEOS.mountain })
-    ).toBeVisible();
+    await findInVideoGrid(page, SEED_VIDEOS.mountain, { grid: 'Vídeos', loadMore: "Carrega'n més" });
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
