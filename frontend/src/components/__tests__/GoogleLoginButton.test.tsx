@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import GoogleLoginButton from '../GoogleLoginButton';
+import { googleButtonWidth } from '../../auth/googleButtonWidth';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { LANGUAGE_STORAGE_KEY } from '../../i18n/languagePreference';
 import { getEnv } from '../../utils/Env';
@@ -105,6 +106,26 @@ describe('GoogleLoginButton', () => {
     expect(initialize).not.toHaveBeenCalled();
   });
 
+  it('draws the button as wide as the form fields when there is room', async () => {
+    renderButtonWith('client-id');
+
+    // jsdom does not lay out, so the container has no width and the button keeps the width of the fields
+    await waitFor(() =>
+      expect(renderButton).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ width: 340 }))
+    );
+  });
+
+  it('draws a narrower button on a narrow phone, so the page does not scroll sideways', async () => {
+    const clientWidth = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(290);
+
+    renderButtonWith('client-id');
+
+    await waitFor(() =>
+      expect(renderButton).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ width: 290 }))
+    );
+    clientWidth.mockRestore();
+  });
+
   it("shows the divider and Google's button in the user's language", async () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ca');
     mockedGetEnv.mockReturnValue({ API_BASE_URL: '/api', MEDIA_BASE_URL: '/media', GOOGLE_CLIENT_ID: 'client-id' });
@@ -120,5 +141,17 @@ describe('GoogleLoginButton', () => {
       expect(renderButton).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ locale: 'ca' }))
     );
     localStorage.clear();
+  });
+});
+
+describe('googleButtonWidth', () => {
+  it('uses the available width between the narrowest width of Google and the width of the fields', () => {
+    expect(googleButtonWidth(500)).toBe(340);
+    expect(googleButtonWidth(290.6)).toBe(290);
+    expect(googleButtonWidth(150)).toBe(200);
+  });
+
+  it('keeps the width of the fields when the width is unknown', () => {
+    expect(googleButtonWidth(0)).toBe(340);
   });
 });

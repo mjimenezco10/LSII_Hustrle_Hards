@@ -5,6 +5,7 @@ import {
   isUnauthorized,
   login,
   loginWithGoogle,
+  logout,
   refreshSession,
   register,
   toApiError,
@@ -48,6 +49,15 @@ describe('authApi', () => {
 
     await expect(fetchCurrentUser('token')).resolves.toEqual(authResponse.user);
     expect(mockedAxios.get).toHaveBeenCalledWith('other/auth/me', { headers: { Authorization: 'Bearer token' } });
+  });
+
+  it('logs out on the server with the token', async () => {
+    mockedAxios.post.mockResolvedValueOnce({ status: 204 });
+
+    await expect(logout('token')).resolves.toBeUndefined();
+    expect(mockedAxios.post).toHaveBeenCalledWith('other/auth/logout', null, {
+      headers: { Authorization: 'Bearer token' },
+    });
   });
 
   it('renews the session with the refresh token', async () => {

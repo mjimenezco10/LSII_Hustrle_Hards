@@ -5,14 +5,17 @@ import type { AuthResponse, User } from './authApi';
 export type AuthContextValue = {
   /** null when nobody is logged in */
   user: User | null;
-  /** Logs in with username and password and keeps the session. */
-  login: (username: string, password: string) => Promise<void>;
+  /** Logs in with the username or the email and the password and keeps the session. */
+  login: (usernameOrEmail: string, password: string) => Promise<void>;
   /** Creates an account, logs in and keeps the session. */
   register: (username: string, email: string, password: string) => Promise<void>;
   /** credential: the Google ID token returned by the "Sign in with Google" button */
   loginWithGoogle: (credential: string) => Promise<void>;
-  /** Forgets the session. */
-  logout: () => void;
+  /**
+   * Logs out: asks the backend to revoke the tokens, then forgets the session. The session is forgotten even if the
+   * backend cannot be reached.
+   */
+  logout: () => Promise<void>;
   /** Replaces the session with the one returned by a change in the account settings (new token and user) */
   updateSession: (session: AuthResponse) => void;
 };

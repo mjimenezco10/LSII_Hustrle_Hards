@@ -1,7 +1,7 @@
 # Video detail page design (US-05 follow-up)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/5-video-detail-style`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-28 (review of [PR #29](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/29), squash-merged into `develop`)
+**Approved by:** @albertm49 in [PR #29](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/29)
 **Used for:** improving the look of a page (layout, cards, colours) without changing its behaviour
 
 ## Prompt

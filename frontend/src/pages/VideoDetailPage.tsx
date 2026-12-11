@@ -6,6 +6,7 @@ import Avatar from '../components/Avatar';
 import CommentForm from '../components/CommentForm';
 import CommentList from '../components/CommentList';
 import FavouriteButton from '../components/FavouriteButton';
+import DeleteVideoButton from '../components/DeleteVideoButton';
 import ExpandableText from '../components/ExpandableText';
 import HashtagText from '../components/HashtagText';
 import ShareDialog from '../components/ShareDialog';
@@ -38,6 +39,7 @@ function startTime(value: string | null): number {
  * Video ratings: the average rating and, for logged-in users, a star picker to rate the video.
  * US-11: opening the page counts a view for the analytics of the owner.
  * US-10: logged-in users can reply to comments (shown nested) and like them.
+ * Authors can edit and delete their own comments.
  */
 const VideoDetailPage = () => {
   const { id } = useParams();
@@ -53,7 +55,7 @@ const VideoDetailPage = () => {
 };
 
 const VideoDetail = ({ id }: { id: number }) => {
-  const { video, status, retry, addComment, addReply, updateLike } = useVideoDetail(id);
+  const { video, status, retry, addComment, addReply, updateLike, updateComment, removeComment } = useVideoDetail(id);
   const { user } = useAuth();
   const { t, language } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -90,6 +92,7 @@ const VideoDetail = ({ id }: { id: number }) => {
     return <output className="d-block text-muted mb-3">{t('video.loading')}</output>;
   }
 
+  const isOwner = user !== null && video.uploader === user.username;
   const titleHashtags = extractHashtags(video.description ?? '').slice(0, TITLE_HASHTAGS);
   const publishedAt = new Date(video.publishedAt);
   // British English writes "28 October 2026", as before; Spanish and Catalan use their own order and month names
@@ -166,8 +169,8 @@ const VideoDetail = ({ id }: { id: number }) => {
             </svg>
             {t('video.share')}
           </button>
-          {/* US-07: only the user who uploaded the video can edit it */}
-          {user && video.uploader === user.username && (
+          {/* US-07: only the user who uploaded the video can edit or delete it */}
+          {isOwner && (
             <Link to={`/videos/${video.id}/edit`} className="pill-btn text-decoration-none">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path
@@ -178,6 +181,7 @@ const VideoDetail = ({ id }: { id: number }) => {
               {t('video.edit')}
             </Link>
           )}
+          {isOwner && <DeleteVideoButton videoId={video.id} title={video.title} />}
         </div>
       </div>
 
@@ -217,6 +221,8 @@ const VideoDetail = ({ id }: { id: number }) => {
         form={<CommentForm videoId={video.id} onCommentAdded={addComment} />}
         onReplyAdded={addReply}
         onLikeChanged={updateLike}
+        onCommentEdited={updateComment}
+        onCommentDeleted={removeComment}
       />
 
       {sharingAt !== null && (

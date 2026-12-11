@@ -10,8 +10,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +35,7 @@ class OpenApiDocumentationTest {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("ProTube API"))
+                .andExpect(jsonPath("$.servers[0].url").value("/"))
                 .andExpect(jsonPath("$.paths['/api/videos'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/favourites']").exists())
@@ -54,6 +57,8 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.summary").value("Edit a video"))
                 .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.responses['403'].description")
                         .value("The video belongs to someone else"))
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].delete.responses['204']").exists())
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].delete.responses['403']").exists())
                 .andExpect(jsonPath("$.paths['/api/videos'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/account'].delete.responses['204']").exists());
     }
@@ -100,6 +105,8 @@ class OpenApiDocumentationTest {
     @Test
     void swaggerUiShortcutRedirectsToTheUi() throws Exception {
         mockMvc.perform(get("/swagger-ui.html"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().is3xxRedirection())
+                // Relative, so it keeps the host and scheme of a proxy or tunnel
+                .andExpect(header().string("Location", startsWith("/swagger-ui/")));
     }
 }

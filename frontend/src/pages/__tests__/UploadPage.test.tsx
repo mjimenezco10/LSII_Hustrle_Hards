@@ -115,7 +115,9 @@ describe('UploadPage', () => {
   });
 
   it('publishes the video with all its details and opens its page', async () => {
-    const user = userEvent.setup();
+    // HH-111: no timer between keys, and the free-text fields are pasted (one input event each) instead of typed key
+    // by key; typing ~66 keys re-rendered the whole form each time and took over 2 s in the full suite with coverage
+    const user = userEvent.setup({ delay: null });
     mockedUploadVideo.mockImplementation(async (_metadata, _video, _thumbnail, onProgress) => {
       onProgress?.(0.5);
       return published;
@@ -124,11 +126,12 @@ describe('UploadPage', () => {
     await chooseVideo(user);
     await screen.findByText('2:05 · 1920×1080');
 
-    const title = screen.getByLabelText('Title (required)');
-    await user.clear(title);
-    await user.type(title, 'Summer in Girona');
-    await user.type(screen.getByLabelText('Description'), 'Best trip ever #travel #summer');
-    expect(screen.getByText('#travel')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Title (required)'));
+    await user.paste('Summer in Girona');
+    await user.click(screen.getByLabelText('Description'));
+    await user.paste('Best trip ever #travel #summer');
+    expect(await screen.findByText('#travel')).toBeInTheDocument();
+    // Typed on purpose: Enter and the comma are what turn the text into tags
     await user.type(screen.getByLabelText('Tags'), 'beach{Enter}#Road trip,');
     await user.selectOptions(screen.getByLabelText('Category'), 'TRAVEL_AND_EVENTS');
     await user.click(screen.getByLabelText('Yes, restrict my video to viewers over 18'));
@@ -215,6 +218,31 @@ describe('UploadPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid data');
     expect(screen.getByText('Title must be at most 100 characters')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
+  });
+
+  it('shows the error of the server about the video file next to the file', async () => {
+    const user = userEvent.setup();
+    const message = 'The content of the video does not match its format (MP4 or WebM)';
+    const response = {
+      status: 400,
+      statusText: 'Bad Request',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: { message, fieldErrors: { video: message } },
+    };
+    mockedUploadVideo.mockRejectedValue(new AxiosError('Bad Request', '400', undefined, undefined, response));
+    renderPage();
+    await chooseVideo(user);
+    await screen.findByText('2:05 · 1920×1080');
+    // No error yet: nothing describes the file
+    expect(screen.getByLabelText('Preview of your video')).not.toHaveAccessibleDescription();
+
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByLabelText('Preview of your video')).toHaveAccessibleDescription(message);
+    expect(screen.getByRole('button', { name: 'Choose another file' })).toHaveAccessibleDescription(message);
     expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
   });
 

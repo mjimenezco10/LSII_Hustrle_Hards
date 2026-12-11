@@ -1,7 +1,7 @@
 # Settings page UI (placeholder controls)
 
-**Approved on:** PENDING — proposed in the PR of branch `logIn`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-28 (review of [PR #33](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/33), squash-merged into `develop`)
+**Approved by:** @VegaAlbert in [PR #33](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/33)
 **Used for:** building the UI of a feature whose behaviour other team members will implement later
 
 ## Prompt

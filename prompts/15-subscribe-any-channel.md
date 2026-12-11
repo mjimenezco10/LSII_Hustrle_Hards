@@ -1,7 +1,7 @@
 # Subscribe to the channel of any video (US-13, follow-up)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/subscribe-any-channel`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-18 (review of [PR #57](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/57), squash-merged into `develop`)
+**Approved by:** @jriberaif, @albertm49 in [PR #57](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/57)
 **Used for:** changing what a channel is in US-13 so imported videos can be followed too, and showing the subscriber
 count on the Analytics page
 

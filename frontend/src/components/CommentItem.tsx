@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { isUnauthorized } from '../auth/authApi';
 import { useAuth } from '../auth/authContext';
@@ -6,6 +6,8 @@ import { useTranslation } from '../i18n/i18nContext';
 import { formatRelativeTime } from '../utils/relativeTime';
 import { setCommentLike, type CommentLike, type VideoComment } from '../videos/videosApi';
 import Avatar from './Avatar';
+import CommentDeleteConfirm from './CommentDeleteConfirm';
+import CommentEditForm from './CommentEditForm';
 import CommentForm from './CommentForm';
 
 type Props = {
@@ -15,6 +17,10 @@ type Props = {
   onReplyAdded: (parentId: number, reply: VideoComment) => void;
   /** Receives the new like state of a comment or of one of its replies */
   onLikeChanged: (commentId: number, like: CommentLike) => void;
+  /** Receives a comment or reply after its author edited it */
+  onCommentEdited: (comment: VideoComment) => void;
+  /** Receives the id of a comment or reply after its author deleted it */
+  onCommentDeleted: (commentId: number) => void;
   /** Replies cannot be answered themselves: there is only one level */
   isReply?: boolean;
 };
@@ -27,9 +33,18 @@ const ThumbIcon = () => (
 
 /**
  * One comment of a video (US-05) with its like button and, for top-level comments, the reply button and its replies
- * nested below (US-10). Visitors who are not logged in are sent to the login page and come back to the video.
+ * nested below (US-10). Its author can edit it in place and delete it; a deleted comment is only shown, as "[deleted]",
+ * to hold its replies. Visitors who are not logged in are sent to the login page and come back to the video.
  */
-const CommentItem = ({ videoId, comment, onReplyAdded, onLikeChanged, isReply = false }: Props) => {
+const CommentItem = ({
+  videoId,
+  comment,
+  onReplyAdded,
+  onLikeChanged,
+  onCommentEdited,
+  onCommentDeleted,
+  isReply = false,
+}: Props) => {
   const { user } = useAuth();
   const { t, language } = useTranslation();
   const navigate = useNavigate();
@@ -37,6 +52,20 @@ const CommentItem = ({ videoId, comment, onReplyAdded, onLikeChanged, isReply = 
   const [replying, setReplying] = useState(false);
   const [liking, setLiking] = useState(false);
   const [likeError, setLikeError] = useState<string | null>(null);
+
+  const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view');
+  const previousMode = useRef(mode);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const isMine = user !== null && comment.username === user.username;
+
+  // The focus goes back to the button that opened the form or the question, as both disappear
+  useEffect(() => {
+    if (mode === 'view' && previousMode.current !== 'view') {
+      (previousMode.current === 'edit' ? editButton : deleteButton).current?.focus();
+    }
+    previousMode.current = mode;
+  }, [mode]);
 
   const goToLogin = () => navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
 
@@ -66,6 +95,39 @@ const CommentItem = ({ videoId, comment, onReplyAdded, onLikeChanged, isReply = 
 
   const likesLabel = t('comments.likes', { count: comment.likeCount });
 
+  const replies = comment.replies.length > 0 && (
+    <ul
+      aria-label={
+        comment.deleted ? t('comments.repliesToDeleted') : t('comments.repliesTo', { author: comment.author })
+      }
+      className="comment-replies list-unstyled mb-0"
+    >
+      {comment.replies.map((reply) => (
+        <CommentItem
+          key={reply.id}
+          videoId={videoId}
+          comment={reply}
+          onReplyAdded={onReplyAdded}
+          onLikeChanged={onLikeChanged}
+          onCommentEdited={onCommentEdited}
+          onCommentDeleted={onCommentDeleted}
+          isReply
+        />
+      ))}
+    </ul>
+  );
+
+  if (comment.deleted) {
+    return (
+      <li className="comment">
+        <div className="flex-grow-1 min-w-0">
+          <p className="comment-deleted mb-0">{t('comments.deleted')}</p>
+          {replies}
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li className={isReply ? 'comment is-reply' : 'comment'}>
       <Avatar name={comment.author} size="sm" />
@@ -77,36 +139,81 @@ const CommentItem = ({ videoId, comment, onReplyAdded, onLikeChanged, isReply = 
               {formatRelativeTime(comment.publishedAt, language)}
             </time>
           )}
+          {comment.edited && <span className="comment-time">{t('comments.edited')}</span>}
         </p>
-        {/* dir="auto" aligns right-to-left languages (e.g. Arabic) correctly */}
-        <p className="comment-text mb-2" dir="auto">
-          {comment.text}
-        </p>
+        {mode === 'edit' ? (
+          <CommentEditForm
+            videoId={videoId}
+            comment={comment}
+            onEdited={(edited) => {
+              onCommentEdited(edited);
+              setMode('view');
+            }}
+            onCancel={() => setMode('view')}
+          />
+        ) : (
+          // dir="auto" aligns right-to-left languages (e.g. Arabic) correctly
+          <p className="comment-text mb-2" dir="auto">
+            {comment.text}
+          </p>
+        )}
+        {mode === 'delete' && (
+          <CommentDeleteConfirm
+            videoId={videoId}
+            comment={comment}
+            onDeleted={onCommentDeleted}
+            onCancel={() => setMode('view')}
+          />
+        )}
 
-        <div className="comment-actions">
-          <button
-            type="button"
-            className={comment.likedByMe ? 'comment-like is-liked' : 'comment-like'}
-            aria-pressed={comment.likedByMe}
-            aria-label={t('comments.likeComment', { author: comment.author, likes: likesLabel })}
-            onClick={toggleLike}
-            disabled={liking}
-          >
-            <ThumbIcon />
-            <span aria-hidden="true">{comment.likeCount}</span>
-          </button>
-          {!isReply && (
+        {mode === 'view' && (
+          <div className="comment-actions">
             <button
               type="button"
-              className="comment-reply-button"
-              aria-label={t('comments.replyTo', { author: comment.author })}
-              onClick={openReplyForm}
-              aria-expanded={replying}
+              className={comment.likedByMe ? 'comment-like is-liked' : 'comment-like'}
+              aria-pressed={comment.likedByMe}
+              aria-label={t('comments.likeComment', { author: comment.author, likes: likesLabel })}
+              onClick={toggleLike}
+              disabled={liking}
             >
-              {t('comments.reply')}
+              <ThumbIcon />
+              <span aria-hidden="true">{comment.likeCount}</span>
             </button>
-          )}
-        </div>
+            {!isReply && (
+              <button
+                type="button"
+                className="comment-reply-button"
+                aria-label={t('comments.replyTo', { author: comment.author })}
+                onClick={openReplyForm}
+                aria-expanded={replying}
+              >
+                {t('comments.reply')}
+              </button>
+            )}
+            {isMine && (
+              <>
+                <button
+                  ref={editButton}
+                  type="button"
+                  className="comment-reply-button"
+                  aria-label={t('comments.editLabel')}
+                  onClick={() => setMode('edit')}
+                >
+                  {t('comments.edit')}
+                </button>
+                <button
+                  ref={deleteButton}
+                  type="button"
+                  className="comment-reply-button"
+                  aria-label={t('comments.deleteLabel')}
+                  onClick={() => setMode('delete')}
+                >
+                  {t('comments.delete')}
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {likeError && (
           <p role="alert" className="text-danger small mt-2 mb-0">
             {likeError}
@@ -127,23 +234,7 @@ const CommentItem = ({ videoId, comment, onReplyAdded, onLikeChanged, isReply = 
           </div>
         )}
 
-        {comment.replies.length > 0 && (
-          <ul
-            aria-label={t('comments.repliesTo', { author: comment.author })}
-            className="comment-replies list-unstyled mb-0"
-          >
-            {comment.replies.map((reply) => (
-              <CommentItem
-                key={reply.id}
-                videoId={videoId}
-                comment={reply}
-                onReplyAdded={onReplyAdded}
-                onLikeChanged={onLikeChanged}
-                isReply
-              />
-            ))}
-          </ul>
-        )}
+        {replies}
       </div>
     </li>
   );

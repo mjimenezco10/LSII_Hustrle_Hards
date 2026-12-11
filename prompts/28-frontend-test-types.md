@@ -1,7 +1,7 @@
 # Type errors in the frontend tests
 
-**Approved on:** PENDING — proposed in the PR of branch `fix/frontend-test-types`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-02 (review of [PR #81](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/81), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #81](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/81)
 **Used for:** fixing the type errors of the frontend tests and making the build catch them
 
 ## Prompt

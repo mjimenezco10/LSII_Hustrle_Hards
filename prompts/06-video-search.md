@@ -1,7 +1,7 @@
 # Video search (US-08)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/8-video-search`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-28 (review of [PR #28](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/28), squash-merged into `develop`)
+**Approved by:** @marcJC10, @albertm49 in [PR #28](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/28)
 **Used for:** implementing US-08 (search videos) end to end: ranked search query, optional `q` parameter on the
 video list API, search box on the home page
 

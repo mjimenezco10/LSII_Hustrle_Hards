@@ -1,7 +1,7 @@
 # Documented design patterns (ADRs)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/93-design-patterns`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-28 (review of [PR #73](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/73), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #73](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/73)
 **Used for:** the README improvement "Use of design patterns" (Jira HH-93): an Observer for the cleanup of unused
 media files, and one ADR per applied pattern (Strategy, static factory methods, Observer) in `docs/adr/`
 

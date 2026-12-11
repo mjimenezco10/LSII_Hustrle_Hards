@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getEnv } from '../utils/Env';
 import { loadGoogleIdentity } from '../auth/googleIdentity';
 import { fetchGoogleClientId } from '../auth/authApi';
+import { googleButtonWidth } from '../auth/googleButtonWidth';
 import { useTranslation } from '../i18n/i18nContext';
 
 type Props = {
@@ -63,14 +64,15 @@ const GoogleLoginButton = ({ onCredential, onError }: Props) => {
           client_id: clientId,
           callback: (response) => onCredentialRef.current(response.credential),
         });
-        // Drawn again in the new language when it changes
+        // Drawn again in the new language when it changes; measured while empty, so the width is the space of the form
         containerRef.current.replaceChildren();
+        const width = googleButtonWidth(containerRef.current.clientWidth);
         google.accounts.id.renderButton(containerRef.current, {
           theme: 'outline',
           size: 'large',
           shape: 'pill',
           text: 'continue_with',
-          width: 340,
+          width,
           locale: language,
         });
       })

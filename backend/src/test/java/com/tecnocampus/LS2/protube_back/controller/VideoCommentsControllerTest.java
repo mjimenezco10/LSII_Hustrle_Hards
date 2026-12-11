@@ -62,7 +62,7 @@ class VideoCommentsControllerTest {
         video.addComment(new Comment("bob", "Old comment", 2, Instant.parse("2020-01-01T00:00:00Z")));
         videoId = videoRepository.save(video).getId();
         userRepository.save(new User("alice", "alice@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
         // Later reads come from the database, not from the objects created here
         entityManager.flush();
         entityManager.clear();
@@ -129,7 +129,7 @@ class VideoCommentsControllerTest {
 
     @Test
     void rejectsATokenOfAUserThatNoLongerExists() throws Exception {
-        token = jwtService.generateToken("ghost");
+        token = TestSessions.accessToken(jwtService, userRepository, "ghost");
 
         mockMvc.perform(comment(videoId, "{\"text\": \"Hi\"}"))
                 .andExpect(status().isUnauthorized());

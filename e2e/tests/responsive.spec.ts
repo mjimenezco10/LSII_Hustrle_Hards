@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectVideoToPlay, findInVideoGrid, loginAsNewUser, SEED_VIDEOS, uploadVideoAs, userMenu } from './support';
+import { expectVideoToPlay, findInVideoGrid, loginAsNewUser, rateVideoAsNewUser, SEED_VIDEOS, uploadVideoAs, userMenu } from './support';
 
 // HH-91: common phone and tablet sizes. 320px is the narrowest phone still in use (iPhone SE 1st gen, small Android)
 const PHONE = {
@@ -108,14 +108,16 @@ test.describe('Responsive layout on a phone', () => {
   test('the analytics of each video are listed as blocks instead of a wide table', async ({ page, request }) => {
     const owner = await loginAsNewUser(page, request);
     const title = `E2E phone analytics ${Date.now()}`;
-    await uploadVideoAs(request, owner, title);
+    await rateVideoAsNewUser(request, await uploadVideoAs(request, owner, title), 4);
 
     await page.goto('/analytics');
     const videos = page.getByRole('region', { name: 'Your videos' });
     await expect(videos.getByRole('link', { name: title })).toBeVisible();
-    // The last column (comment likes) used to be off screen, behind a sideways scroll
+    // The last columns used to be off screen, behind a sideways scroll
     await expectNoSidewaysScrollInside(videos);
     await expectFullyOnScreen(videos.getByRole('cell', { name: 'Comment likes 0' }));
+    await expectFullyOnScreen(videos.getByRole('cell', { name: 'Rating 4.0/5 (1 rating)' }));
+    await expectFullyOnScreen(videos.getByRole('cell', { name: 'Favourites 0' }));
     await expectNoHorizontalScroll(page);
   });
 });
@@ -142,6 +144,19 @@ test.describe('Responsive layout on the smallest phones', () => {
 
 test.describe('Responsive layout on a tablet', () => {
   test.use(TABLET);
+
+  test('every counter of a video is on screen in the analytics', async ({ page, request }) => {
+    const owner = await loginAsNewUser(page, request);
+    const title = `E2E tablet analytics ${Date.now()}`;
+    await rateVideoAsNewUser(request, await uploadVideoAs(request, owner, title), 4);
+
+    await page.goto('/analytics');
+    const videos = page.getByRole('region', { name: 'Your videos' });
+    await expect(videos.getByRole('link', { name: title })).toBeVisible();
+    await expectNoSidewaysScrollInside(videos);
+    await expectFullyOnScreen(videos.getByRole('cell', { name: 'Rating 4.0/5 (1 rating)' }));
+    await expectFullyOnScreen(videos.getByRole('cell', { name: 'Favourites 0' }));
+  });
 
   test('no page scrolls sideways', async ({ page, request }) => {
     const user = await loginAsNewUser(page, request);

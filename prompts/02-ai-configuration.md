@@ -1,7 +1,7 @@
 # AI configuration of the repository (NFR-06)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/ai-config`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-21 (review of [PR #20](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/20), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #20](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/20)
 **Used for:** creating or updating the shared AI configuration (`AGENTS.md`, nested rules, skills, agents)
 
 ## Prompt

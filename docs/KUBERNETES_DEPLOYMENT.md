@@ -19,7 +19,7 @@ The images were built on the Raspberry Pi for ARM64 and imported into K3s's cont
 - `protube-backend:1.0.0`
 - `protube-frontend:1.0.0`
 
-This deployment uses local file storage and does not run S3/SeaweedFS. The standard `frontend/docker/nginx.conf` includes the `/storage/` proxy route for the Docker Compose S3 setup. The Kubernetes frontend image uses the committed local-storage variant, `frontend/docker/nginx.local.conf`, which omits that route so Nginx does not try to resolve a missing `s3` service. Select it at build time with `--build-arg NGINX_CONFIG=docker/nginx.local.conf`. The Kubernetes deployment itself was created from `~/protube-k8s.yaml` on the Pi.
+This deployment uses local file storage and does not run S3/SeaweedFS. The standard `frontend/docker/nginx.conf` includes the `/storage/` proxy route for the Docker Compose S3 setup. The Kubernetes frontend image uses the committed local-storage variant, `frontend/docker/nginx.local.conf`, which omits that route so Nginx does not try to resolve a missing `s3` service. Select it at build time with `--build-arg NGINX_CONFIG=docker/nginx.local.conf`. The Kubernetes deployment itself is defined in [`k8s/`](../k8s) (a copy of `~/protube-k8s.yaml` on the Pi).
 
 ## Architecture
 
@@ -137,10 +137,10 @@ The frontend retrieves the configured Client ID from the backend using `GET /api
 
 ## Deployment and verification
 
-The principal Kubernetes resources are applied from the manifest on the Pi:
+The principal Kubernetes resources are applied from the versioned manifest ([`k8s/protube.yaml`](../k8s/protube.yaml), the same as `~/protube-k8s.yaml` on the Pi), after the namespace, the ConfigMap and the Secrets:
 
 ```bash
-sudo k3s kubectl apply -n protube -f ~/protube-k8s.yaml
+sudo k3s kubectl apply -n protube -f k8s/protube.yaml
 sudo k3s kubectl -n protube get pods
 ```
 
@@ -184,6 +184,40 @@ sudo docker save protube-frontend:1.0.1 | sudo k3s ctr images import -
 
 Before applying a manifest with new image tags, change the backend and frontend `image` values to those tags. Do not delete the PostgreSQL PVC or the host video directory during an application update.
 
+### First update to a version with Flyway
+
+The versions with the folder `backend/src/main/resources/db/migration` change the schema with Flyway migrations instead of Hibernate
+([ADR 0006](./adr/0006-flyway-migrations.md)). The database of the Pi was created before that: on the first start Flyway
+marks it as being at V1 and runs V2, which adds `users.token_version` if it is missing. No data is deleted. In addition
+to the steps above:
+
+1. Back up the database first and check that the file is not empty:
+   ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube protube > protube-before-flyway.sql
+   ```
+2. Remove the old override from the ConfigMap; with it Hibernate would keep changing the schema on its own. Remove the
+   same line from your copy of `configmap.yaml`:
+   ```bash
+   sudo k3s kubectl -n protube patch configmap protube-config --type=json \
+     -p '[{"op":"remove","path":"/data/SPRING_JPA_HIBERNATE_DDL_AUTO"}]'
+   ```
+3. Check that the only column missing in the tables of the Pi, compared with `V1__initial_schema.sql`, is
+   `users.token_version`, the one V2 adds. This only reads:
+   ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube --schema-only protube
+   ```
+4. Apply the manifest with the new image tags, wait for the new pod and check the migration:
+   ```bash
+   sudo k3s kubectl -n protube rollout status deployment/backend --timeout=10m
+   sudo k3s kubectl -n protube logs deployment/backend | grep -i -E "flyway|migrat|baselin|Schema-validation"
+   sudo k3s kubectl -n protube exec deployment/postgres -- psql -U protube -d protube \
+     -c "select version, type, success from flyway_schema_history"
+   ```
+   Expected: version 1 with type `BASELINE` and version 2 with type `SQL`, both successful.
+
+If the backend does not start, the data is still there: save the log of the failing pod first, and then go back to the
+previous image, which ignores the `flyway_schema_history` table and the new column.
+
 ## Limitations and operational notes
 
 - This is a single-node cluster; the Raspberry Pi is a single point of failure.
@@ -191,5 +225,5 @@ Before applying a manifest with new image tags, change the backend and frontend 
 - Quick Tunnel hostnames are temporary and have no uptime guarantee.
 - Local-path storage is tied to this node and SSD.
 - Backups must be stored separately from the Pi.
-- The current deployment manifest lives at `~/protube-k8s.yaml` on the Pi and should be brought into version control (without secrets) for reproducibility.
+- The deployment manifest applied on the Pi (`~/protube-k8s.yaml`) is versioned in [`k8s/protube.yaml`](../k8s/protube.yaml), with the namespace and examples of the ConfigMap and the Secrets (no real values).
 - The frontend image must be built with `NGINX_CONFIG=docker/nginx.local.conf` for this local-storage Kubernetes deployment. The default configuration remains intended for the S3-backed Docker Compose deployment.

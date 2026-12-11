@@ -24,6 +24,9 @@ const saved: VideoComment = {
   likeCount: 0,
   publishedAt: '2026-11-12T10:00:00Z',
   likedByMe: false,
+  username: null,
+  edited: false,
+  deleted: false,
   replies: [],
 };
 

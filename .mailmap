@@ -1,0 +1,10 @@
+# One name and email per team member in `git shortlog -sne`, `git log --use-mailmap` and `git blame`.
+# Format: Canonical Name <canonical@email> [Alias Name <alias@email>]
+Albert Mora Costillo <79996549+albertm49@users.noreply.github.com>
+Albert Vega <146471424+VegaAlbert@users.noreply.github.com>
+Albert Vega <146471424+VegaAlbert@users.noreply.github.com> VegaBuildTools <avegaa@edu.tecnocampus.cat>
+mjimenezco10 <122433753+mjimenezco10@users.noreply.github.com>
+viicc21 <148756462+viicc21@users.noreply.github.com>
+viicc21 <148756462+viicc21@users.noreply.github.com> viicc21 <vmartinezvi@edu.tecnocampus.cat>
+Joan Ribera Fuster <165774805+jriberaif@users.noreply.github.com>
+Joan Ribera Fuster <165774805+jriberaif@users.noreply.github.com> jriberaif <jriberaif@edu.tecnocampus.cat>

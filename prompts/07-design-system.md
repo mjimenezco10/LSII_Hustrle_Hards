@@ -1,7 +1,7 @@
 # Design system (style guide)
 
-**Approved on:** PENDING — proposed in the PR of branch `feature/style-guide`
-**Approved by:** PENDING team review
+**Approved on:** 2026-10-31 (review of [PR #34](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/34), squash-merged into `develop`)
+**Approved by:** @mjimenezco10, @jriberaif in [PR #34](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/34)
 **Used for:** creating or changing the ProTube visual style: the style guide in Google Stitch / Figma, the design
 tokens in `frontend/src/theme.css` and `docs/DESIGN_SYSTEM.md`
 

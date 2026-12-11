@@ -16,6 +16,7 @@ import com.tecnocampus.LS2.protube_back.controller.dto.VideoSummaryResponse;
 import com.tecnocampus.LS2.protube_back.services.AnalyticsService;
 import com.tecnocampus.LS2.protube_back.services.CommentService;
 import com.tecnocampus.LS2.protube_back.services.RatingService;
+import com.tecnocampus.LS2.protube_back.services.VideoDeletionService;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.VideoUploadService;
 import jakarta.validation.Valid;
@@ -41,32 +42,36 @@ import org.springframework.web.multipart.MultipartFile;
 import java.net.URI;
 
 @RestController
-@Tag(name = "Videos", description = "List, search, play, upload, edit, rate and comment on videos")
+@Tag(name = "Videos", description = "List, search, play, upload, edit, delete, rate and comment on videos")
 @RequestMapping("/api/videos")
 public class VideosController {
 
     private final VideoService videoService;
     private final VideoUploadService videoUploadService;
+    private final VideoDeletionService videoDeletionService;
     private final CommentService commentService;
     private final RatingService ratingService;
     private final AnalyticsService analyticsService;
 
     public VideosController(VideoService videoService, VideoUploadService videoUploadService,
-                            CommentService commentService, RatingService ratingService,
-                            AnalyticsService analyticsService) {
+                            VideoDeletionService videoDeletionService, CommentService commentService,
+                            RatingService ratingService, AnalyticsService analyticsService) {
         this.videoService = videoService;
         this.videoUploadService = videoUploadService;
+        this.videoDeletionService = videoDeletionService;
         this.commentService = commentService;
         this.ratingService = ratingService;
         this.analyticsService = analyticsService;
     }
 
     /**
-     * US-04: public, paginated video list. US-08: with a non-blank {@code q}, only the matching videos, most relevant
-     * first. Invalid {@code q}, {@code page} or {@code size} answer 400 (see ApiExceptionHandler).
+     * US-04: public, paginated video list. US-08: with a non-blank {@code q}, only the videos matching every word of
+     * it, most relevant first. Invalid {@code q}, {@code page} or {@code size} answer 400 (see ApiExceptionHandler).
      */
     @Operation(summary = "List or search videos",
-            description = "Paginated video list. With a non-blank `q`, only the matching videos, most relevant first.")
+            description = "Paginated video list. With a non-blank `q`, only the videos where every word of `q` "
+                    + "appears in the title, a tag, the author, the category or the description, most relevant "
+                    + "first.")
     @ApiResponse(responseCode = "200", description = "Page of videos")
     @ApiResponse(responseCode = "400", description = "Invalid q, page or size")
     @GetMapping
@@ -115,14 +120,35 @@ public class VideosController {
     }
 
     /**
+     * Deletes a video owned by the logged-in user, with its comments, ratings, favourites, views and files. Answers
+     * 204, 401 without a valid token, 403 if the video belongs to someone else and 404 if it does not exist.
+     */
+    @Operation(summary = "Delete a video",
+            description = "Deletes a video of the logged-in user with its comments, ratings, favourites, views and "
+                    + "files. It cannot be undone.")
+    @ApiResponse(responseCode = "204", description = "Video deleted")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "The video belongs to someone else")
+    @ApiResponse(responseCode = "404", description = "The video does not exist")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteVideo(@PathVariable Long id, Authentication authentication) {
+        videoDeletionService.deleteVideo(id, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * US-06: publishes a video as the logged-in user. Multipart request with the parts {@code metadata} (JSON),
-     * {@code video} and {@code thumbnail}. Answers 201 with the new video, 400 for invalid data or files, 401 without
-     * a valid token and 413 if the files are too big.
+     * {@code video} and {@code thumbnail}. Answers 201 with the new video, 400 for invalid data or files (also when the
+     * content of a file is not of its declared format), 401 without a valid token and 413 if the files are too big.
      */
     @Operation(summary = "Upload a video",
-            description = "Multipart request with the parts `metadata` (JSON), `video` and `thumbnail`.")
+            description = "Multipart request with the parts `metadata` (JSON), `video` (MP4 or WebM) and `thumbnail` "
+                    + "(JPG, PNG or WebP). The content of each file must match its Content-Type (magic bytes): an "
+                    + "MP4 has `ftyp` at bytes 4-8, a WebM starts with `1A 45 DF A3`, a PNG with `89 50 4E 47`, a "
+                    + "JPEG with `FF D8 FF` and a WebP is `RIFF....WEBP`.")
     @ApiResponse(responseCode = "201", description = "The new video")
-    @ApiResponse(responseCode = "400", description = "Invalid data or files")
+    @ApiResponse(responseCode = "400",
+            description = "Invalid data or files, e.g. an unsupported format or a file whose content is not that format")
     @ApiResponse(responseCode = "401", description = "Missing or expired token")
     @ApiResponse(responseCode = "413", description = "The files are too big")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -219,6 +245,44 @@ public class VideosController {
         CommentResponse created = commentService.addReply(videoId, commentId, authentication.getName(),
                 request.text());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /**
+     * Edits a comment or reply written by the logged-in user. Answers 200 with the comment, 400 for a blank or too
+     * long text, 401 without a valid token, 403 if someone else wrote it and 404 if the video or the comment does not
+     * exist.
+     */
+    @Operation(summary = "Edit a comment",
+            description = "Changes the text of a comment or reply of the logged-in user, which is shown as edited.")
+    @ApiResponse(responseCode = "200", description = "The edited comment")
+    @ApiResponse(responseCode = "400", description = "Blank or too long text")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "Someone else wrote the comment")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
+    @PutMapping("/{videoId}/comments/{commentId}")
+    public ResponseEntity<CommentResponse> editComment(@PathVariable Long videoId, @PathVariable Long commentId,
+                                                       @Valid @RequestBody CreateCommentRequest request,
+                                                       Authentication authentication) {
+        return ResponseEntity.ok(commentService.editComment(videoId, commentId, authentication.getName(),
+                request.text()));
+    }
+
+    /**
+     * Deletes a comment or reply written by the logged-in user. Answers 204, 401 without a valid token, 403 if someone
+     * else wrote it and 404 if the video or the comment does not exist.
+     */
+    @Operation(summary = "Delete a comment",
+            description = "Deletes a comment or reply of the logged-in user. A comment with replies stays in the "
+                    + "video with `deleted` set, without its text nor its author, until its last reply is deleted.")
+    @ApiResponse(responseCode = "204", description = "Comment deleted")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "Someone else wrote the comment")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
+    @DeleteMapping("/{videoId}/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(@PathVariable Long videoId, @PathVariable Long commentId,
+                                              Authentication authentication) {
+        commentService.deleteComment(videoId, commentId, authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     /**

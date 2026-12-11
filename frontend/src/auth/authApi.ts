@@ -44,9 +44,9 @@ export async function register(username: string, email: string, password: string
   return response.data;
 }
 
-/** Logs in with username and password (`POST /api/auth/login`). */
-export async function login(username: string, password: string): Promise<AuthResponse> {
-  const response = await axios.post<AuthResponse>(`${authUrl()}/login`, { username, password });
+/** Logs in with the username or the email, both sent as `username`, and the password (`POST /api/auth/login`). */
+export async function login(usernameOrEmail: string, password: string): Promise<AuthResponse> {
+  const response = await axios.post<AuthResponse>(`${authUrl()}/login`, { username: usernameOrEmail, password });
   return response.data;
 }
 
@@ -72,6 +72,14 @@ export async function refreshSession(refreshToken: string): Promise<AuthResponse
 export async function fetchGoogleClientId(): Promise<string> {
   const response = await axios.get<{ clientId?: string }>(`${authUrl()}/google/config`);
   return response.data?.clientId ?? '';
+}
+
+/**
+ * Logs out on the server (`POST /api/auth/logout`): the backend revokes every access and refresh token of the user,
+ * so the token stops working even if a copy of it was kept somewhere.
+ */
+export async function logout(token: string): Promise<void> {
+  await axios.post(`${authUrl()}/logout`, null, { headers: { Authorization: `Bearer ${token}` } });
 }
 
 /** Reads the user of a token (`GET /api/auth/me`). */

@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -50,6 +52,9 @@ class AccountServiceTest {
     @Mock
     JwtService jwtService;
 
+    @Mock
+    SessionService sessionService;
+
     @InjectMocks
     AccountService accountService;
 
@@ -58,8 +63,10 @@ class AccountServiceTest {
     @BeforeEach
     void setUp() {
         alice = new User("alice", "alice@mail.com", "old-hash");
+        ReflectionTestUtils.setField(alice, "id", 1L);
         lenient().when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
-        lenient().when(jwtService.generateToken(anyString())).thenAnswer(invocation -> "token-" + invocation.getArgument(0));
+        lenient().when(jwtService.generateToken(any(), anyString(), anyLong()))
+                .thenAnswer(invocation -> "token-" + invocation.getArgument(1) + "-v" + invocation.getArgument(2));
     }
 
     @Test
@@ -70,7 +77,7 @@ class AccountServiceTest {
         verify(videoRepository).renameAuthorOfUploads(alice, "alicia");
         verify(commentRepository).renameAuthor(alice, "alicia");
         verify(subscriptionRepository).renameChannel("alice", "alicia");
-        assertEquals("token-alicia", response.token());
+        assertEquals("token-alicia-v0", response.token());
         assertEquals("alicia", response.user().username());
     }
 
@@ -128,9 +135,17 @@ class AccountServiceTest {
         when(passwordEncoder.matches("old-password", "old-hash")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
 
-        accountService.changePassword("alice", new ChangePasswordRequest("old-password", "new-password"));
+        // Another device logged out at the same time: the atomic increment returns 2, not the loaded version + 1
+        when(sessionService.revokeTokens(1L)).thenReturn(2L);
+
+        AuthResponse response = accountService.changePassword("alice",
+                new ChangePasswordRequest("old-password", "new-password"));
 
         assertEquals("new-hash", alice.getPasswordHash());
+        // US-02: the old tokens are revoked and the new session carries the version read after the increment
+        verify(sessionService).revokeTokens(1L);
+        assertEquals("token-alice-v2", response.token());
+        verify(jwtService).generateRefreshToken(1L, "alice", 2);
     }
 
     @Test
@@ -143,6 +158,7 @@ class AccountServiceTest {
         assertEquals("currentPassword", e.getField());
         assertEquals("Current password is incorrect", e.getMessage());
         assertEquals("old-hash", alice.getPasswordHash());
+        verify(sessionService, never()).revokeTokens(anyLong());
     }
 
     @Test
@@ -157,6 +173,7 @@ class AccountServiceTest {
     @Test
     void googleAccountSetsItsFirstPasswordWithoutTheCurrentOne() {
         User carol = User.fromGoogle("carol", "carol@gmail.com", "random-hash", "g-carol");
+        ReflectionTestUtils.setField(carol, "id", 3L);
         when(userRepository.findByUsername("carol")).thenReturn(Optional.of(carol));
         when(passwordEncoder.encode("new-password")).thenReturn("new-hash");
 
@@ -166,6 +183,7 @@ class AccountServiceTest {
         assertTrue(response.user().hasPassword());
         assertTrue(response.user().googleLinked());
         verify(passwordEncoder, never()).matches(any(), any());
+        verify(sessionService).revokeTokens(3L);
     }
 
     @Test

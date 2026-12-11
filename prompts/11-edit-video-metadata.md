@@ -1,7 +1,7 @@
 # Edit video metadata (US-07)
 
-**Approved on:** PENDING — proposed in the PR of branch `task/7-edit-video-metadata`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-17 (review of [PR #39](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/39), squash-merged into `develop`)
+**Approved by:** @mjimenezco10, @albertm49 in [PR #39](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/39)
 **Used for:** letting the owner of a resource edit it: an update endpoint with an ownership check, and an edit page
 that reuses the form of the create page
 

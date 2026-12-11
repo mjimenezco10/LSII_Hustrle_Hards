@@ -1,7 +1,7 @@
 # Accessibility checks with axe
 
-**Approved on:** PENDING — proposed in the PR of branch `task/66-axe-a11y`
-**Approved by:** PENDING team review
+**Approved on:** 2026-11-25 (review of [PR #69](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/69), squash-merged into `develop`)
+**Approved by:** @VegaAlbert, @mjimenezco10 in [PR #69](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/69)
 **Used for:** README improvement "Accessibility (a11y)" (#66): automated WCAG 2.1 AA checks with axe in the E2E
 suite, and fixing the violations they find in the frontend
 

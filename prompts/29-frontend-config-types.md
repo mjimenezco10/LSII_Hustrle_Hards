@@ -1,7 +1,7 @@
 # Type errors of the frontend config files
 
-**Approved on:** PENDING — proposed in the PR of branch `fix/frontend-config-types`
-**Approved by:** PENDING team review
+**Approved on:** 2026-12-02 (review of [PR #82](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/82), squash-merged into `develop`)
+**Approved by:** @mjimenezco10 in [PR #82](https://github.com/mjimenezco10/LSII_Hustrle_Hards/pull/82)
 **Used for:** fixing the type-check of `tsconfig.configs.json` (`*.config.ts`, `*.setup.ts`) and making the build cover
 those files (follow-up of `28-frontend-test-types.md`)
 

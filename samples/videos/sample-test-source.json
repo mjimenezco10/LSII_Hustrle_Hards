@@ -1,0 +1,15 @@
+{
+  "id": "sample-test-source",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Moving Test Source",
+  "user": "ProTube Samples",
+  "timestamp": 1734307200,
+  "meta": {
+    "description": "The classic ffmpeg test source: a counter, a moving gradient and colour patches.",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1734310800, "like_count": 1 }
+    ]
+  }
+}

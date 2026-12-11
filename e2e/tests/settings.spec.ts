@@ -54,11 +54,19 @@ test.describe('Settings', () => {
     await account.getByRole('button', { name: 'Save' }).click();
     await expect(account.getByText(newEmail)).toBeVisible();
 
+    const readSession = () => page.evaluate(() => JSON.parse(localStorage.getItem('protube.session') ?? 'null'));
+    const before = await readSession();
     await account.getByRole('button', { name: 'Change password' }).click();
     await account.getByLabel('Current password').fill(user.password);
     await account.getByLabel('New password').fill(newPassword);
     await account.getByRole('button', { name: 'Save' }).click();
     await expect(account.getByText('Password changed.')).toBeVisible();
+
+    // The password change revokes the sessions opened before it (US-02), but this device gets a new one
+    const me = (token: string) =>
+      request.get(`${BACKEND_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    expect((await me(before.token)).status()).toBe(401);
+    expect((await me((await readSession()).token)).status()).toBe(200);
 
     // No reload here: loginAsNewUser() puts its first session back on every page load
     // The new credentials log in; the old ones do not

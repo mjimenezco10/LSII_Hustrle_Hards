@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/authContext';
 import { toApiError } from '../auth/authApi';
 import { useTranslation } from '../i18n/i18nContext';
@@ -18,7 +18,7 @@ function validate(mode: Mode, username: string, email: string, password: string,
   const trimmedUsername = username.trim();
 
   if (!trimmedUsername) {
-    errors.username = t('auth.usernameRequired');
+    errors.username = t(mode === 'register' ? 'auth.usernameRequired' : 'auth.usernameOrEmailRequired');
   } else if (mode === 'register' && (trimmedUsername.length < 3 || trimmedUsername.length > 30)) {
     errors.username = t('auth.usernameLength');
   } else if (mode === 'register' && !USERNAME_PATTERN.test(trimmedUsername)) {
@@ -47,7 +47,7 @@ type Props = {
   onSuccess: () => void;
 };
 
-/** Login form (username and password, or Google). `onSuccess` runs after logging in. */
+/** Login form (username or email and password, or Google). `onSuccess` runs after logging in. */
 const LoginPage = ({ onSuccess }: Props) => {
   const { login, register, loginWithGoogle } = useAuth();
   const { t, language } = useTranslation();
@@ -107,7 +107,21 @@ const LoginPage = ({ onSuccess }: Props) => {
     }
   };
 
+  // The same input is the username of the new account, or the username or email of an existing one
+  const usernameLabel = isRegister ? t('auth.username') : t('auth.usernameOrEmail');
+
   const inputClass = (field: string) => `form-control${fieldErrors[field] ? ' is-invalid' : ''}`;
+
+  // Ids of the messages below each input, so screen readers announce which field is wrong and why
+  const ids = useId();
+  const errorId = (field: string) => `${ids}-${field}-error`;
+  const passwordHintId = `${ids}-password-hint`;
+  const showPasswordHint = isRegister && !fieldErrors.password;
+  /** aria-invalid and aria-describedby of an input: its error message while it has one, else its hint (if any). */
+  const errorAttributes = (field: string, hintId?: string) => ({
+    'aria-invalid': Boolean(fieldErrors[field]),
+    'aria-describedby': fieldErrors[field] ? errorId(field) : hintId,
+  });
 
   return (
     <div className="auth-page">
@@ -144,10 +158,13 @@ const LoginPage = ({ onSuccess }: Props) => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                placeholder={t('auth.username')}
+                placeholder={usernameLabel}
+                {...errorAttributes('username')}
               />
-              <label htmlFor="username">{t('auth.username')}</label>
-              <div className="invalid-feedback">{fieldErrors.username}</div>
+              <label htmlFor="username">{usernameLabel}</label>
+              <div id={errorId('username')} className="invalid-feedback">
+                {fieldErrors.username}
+              </div>
             </div>
 
             {isRegister && (
@@ -160,9 +177,12 @@ const LoginPage = ({ onSuccess }: Props) => {
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
                   placeholder={t('auth.email')}
+                  {...errorAttributes('email')}
                 />
                 <label htmlFor="email">{t('auth.email')}</label>
-                <div className="invalid-feedback">{fieldErrors.email}</div>
+                <div id={errorId('email')} className="invalid-feedback">
+                  {fieldErrors.email}
+                </div>
               </div>
             )}
 
@@ -175,6 +195,7 @@ const LoginPage = ({ onSuccess }: Props) => {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                 placeholder={t('auth.password')}
+                {...errorAttributes('password', showPasswordHint ? passwordHintId : undefined)}
               />
               <label htmlFor="password">{t('auth.password')}</label>
               <button
@@ -186,8 +207,14 @@ const LoginPage = ({ onSuccess }: Props) => {
               >
                 {showPassword ? t('auth.hide') : t('auth.show')}
               </button>
-              <div className="invalid-feedback">{fieldErrors.password}</div>
-              {isRegister && !fieldErrors.password && <div className="auth-hint">{t('auth.passwordHint')}</div>}
+              <div id={errorId('password')} className="invalid-feedback">
+                {fieldErrors.password}
+              </div>
+              {showPasswordHint && (
+                <div id={passwordHintId} className="auth-hint">
+                  {t('auth.passwordHint')}
+                </div>
+              )}
             </div>
 
             <button type="submit" className="auth-submit" disabled={submitting}>

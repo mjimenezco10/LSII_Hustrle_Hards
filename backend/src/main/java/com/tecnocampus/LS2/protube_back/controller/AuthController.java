@@ -45,10 +45,11 @@ public class AuthController {
     }
 
     @Operation(summary = "Log in",
-            description = "Logs in with username and password. Paste the returned token in \"Authorize\".")
+            description = "Logs in with the username or the email (both in the \"username\" field, the email in any case) "
+                    + "and the password. Paste the returned token in \"Authorize\".")
     @ApiResponse(responseCode = "200", description = "Session (access and refresh tokens, and the user)")
     @ApiResponse(responseCode = "400", description = "Invalid data")
-    @ApiResponse(responseCode = "401", description = "Wrong username or password",
+    @ApiResponse(responseCode = "401", description = "Wrong username, email or password",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
@@ -92,6 +93,19 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(authService.refresh(request.refreshToken()));
+    }
+
+    /**
+     * US-02: logs out on the server. The tokens of the user (access and refresh, on every device) stop being accepted.
+     */
+    @Operation(summary = "Log out",
+            description = "Revokes every access and refresh token of the user, on every device.")
+    @ApiResponse(responseCode = "204", description = "Logged out")
+    @ApiResponse(responseCode = "401", description = "Missing, expired or already revoked token")
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(Authentication authentication) {
+        authService.logout(authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     /**

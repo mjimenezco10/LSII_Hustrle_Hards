@@ -1,5 +1,8 @@
 import axios from 'axios';
 import {
+  deleteComment,
+  deleteVideo,
+  editComment,
   fetchVideo,
   fetchVideos,
   isNotFound,
@@ -86,6 +89,14 @@ describe('videosApi', () => {
     expect(mockedAxios.put).toHaveBeenCalledWith('other/videos/7', changes);
   });
 
+  it('deletes a video', async () => {
+    mockedAxios.delete.mockResolvedValueOnce({});
+
+    await deleteVideo(7);
+
+    expect(mockedAxios.delete).toHaveBeenCalledWith('other/videos/7');
+  });
+
   it('detects not found errors', () => {
     mockedAxios.isAxiosError.mockReturnValue(true);
 
@@ -142,6 +153,22 @@ describe('videosApi', () => {
 
     await expect(postReply(5, 7, 'Agree')).resolves.toEqual(reply);
     expect(mockedAxios.post).toHaveBeenCalledWith('other/videos/5/comments/7/replies', { text: 'Agree' });
+  });
+
+  it('edits a comment', async () => {
+    const edited = { id: 7, text: 'Better', edited: true };
+    mockedAxios.put.mockResolvedValueOnce({ data: edited });
+
+    await expect(editComment(5, 7, 'Better')).resolves.toEqual(edited);
+    expect(mockedAxios.put).toHaveBeenCalledWith('other/videos/5/comments/7', { text: 'Better' });
+  });
+
+  it('deletes a comment', async () => {
+    mockedAxios.delete.mockResolvedValueOnce({});
+
+    await deleteComment(5, 7);
+
+    expect(mockedAxios.delete).toHaveBeenCalledWith('other/videos/5/comments/7');
   });
 
   it('likes a comment with a PUT', async () => {

@@ -53,10 +53,18 @@ export async function loginAsNewUser(page: Page, request: APIRequestContext): Pr
   return { ...user, token: session.token };
 }
 
+/** Optional metadata of a video uploaded with {@link uploadVideoAs}. */
+export type VideoDetails = { tags?: string[]; category?: string | null };
+
 /**
  * Uploads a video as the given user through the API, for tests whose subject is not the upload. Returns its id.
  */
-export async function uploadVideoAs(request: APIRequestContext, user: RegisteredUser, title: string): Promise<number> {
+export async function uploadVideoAs(
+  request: APIRequestContext,
+  user: RegisteredUser,
+  title: string,
+  { tags = [], category = null }: VideoDetails = {}
+): Promise<number> {
   const uploaded = await request.post(`${BACKEND_URL}/api/videos`, {
     headers: { Authorization: `Bearer ${user.token}` },
     multipart: {
@@ -64,7 +72,7 @@ export async function uploadVideoAs(request: APIRequestContext, user: Registered
         name: 'metadata.json',
         mimeType: 'application/json',
         buffer: Buffer.from(
-          JSON.stringify({ title, description: '', tags: [], category: null, ageRestricted: false, durationSeconds: 1 })
+          JSON.stringify({ title, description: '', tags, category, ageRestricted: false, durationSeconds: 1 })
         ),
       },
       video: {
@@ -84,15 +92,48 @@ export async function uploadVideoAs(request: APIRequestContext, user: Registered
   return id as number;
 }
 
+/** Comments on a video as the given user through the API, or replies to the comment `replyTo`. Returns its id. */
+export async function commentAs(
+  request: APIRequestContext,
+  user: RegisteredUser,
+  videoId: number,
+  text: string,
+  replyTo?: number
+): Promise<number> {
+  const path = replyTo === undefined ? 'comments' : `comments/${replyTo}/replies`;
+  const created = await request.post(`${BACKEND_URL}/api/videos/${videoId}/${path}`, {
+    headers: { Authorization: `Bearer ${user.token}` },
+    data: { text },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = await created.json();
+  return id as number;
+}
+
+/** Rates a video from 1 to 5 as a new user through the API, for tests whose subject is not the rating. */
+export async function rateVideoAsNewUser(request: APIRequestContext, videoId: number, score: number): Promise<void> {
+  const rater = await registerNewUser(request, 'rater');
+  const rated = await request.put(`${BACKEND_URL}/api/videos/${videoId}/rating`, {
+    headers: { Authorization: `Bearer ${rater.token}` },
+    data: { score },
+  });
+  expect(rated.status(), await rated.text()).toBe(200);
+}
+
 /**
  * Finds a video in the home grid as a user would: the grid shows the newest videos first, so when other tests have
- * uploaded enough videos the seed ones are on a later page, behind "Load more".
+ * uploaded enough videos the seed ones are on a later page, behind "Load more". `labels` are the names of the grid and
+ * of that button when the interface is not in English.
  */
-export async function findInVideoGrid(page: Page, title: string): Promise<Locator> {
-  const link = page.getByRole('list', { name: 'Videos' }).getByRole('link', { name: title });
+export async function findInVideoGrid(
+  page: Page,
+  title: string,
+  labels = { grid: 'Videos', loadMore: 'Load more' }
+): Promise<Locator> {
+  const link = page.getByRole('list', { name: labels.grid }).getByRole('link', { name: title });
   await expect(async () => {
     if (!(await link.isVisible())) {
-      await page.getByRole('button', { name: 'Load more' }).click({ timeout: 2_000 });
+      await page.getByRole('button', { name: labels.loadMore }).click({ timeout: 2_000 });
     }
     await expect(link).toBeVisible({ timeout: 2_000 });
   }).toPass();
@@ -128,4 +169,26 @@ export async function openVideoFromSearch(page: Page, title: string): Promise<vo
     .getByRole('link', { name: title })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}
+
+/** Error of the backend for a video whose content is not of its declared format (magic bytes, HH-103). */
+export const VIDEO_CONTENT_ERROR = 'The content of the video does not match its format (MP4 or WebM)';
+
+/**
+ * On the upload page of a logged-in user, publishes a video that only the server rejects: a real WebM sent as
+ * `holidays.mp4` (`video/mp4`). The browser plays it whatever its name says, so the page accepts it and offers its
+ * frames; the backend checks the magic bytes and answers 400 on the `video` field. Waits until the error is shown.
+ */
+export async function publishVideoTheServerRejects(page: Page, title: string): Promise<void> {
+  await page.goto('/upload');
+  await page.getByLabel('Select video file').setInputFiles({
+    name: 'holidays.mp4',
+    mimeType: 'video/mp4',
+    buffer: fs.readFileSync(path.join(FIXTURES, 'upload-sample.webm')),
+  });
+  // The page accepted the file: it read the video and offers its frames as thumbnails
+  await expect(page.getByRole('button', { name: 'Use frame 1 as thumbnail' })).toBeVisible();
+  await page.getByLabel('Title (required)').fill(title);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('alert')).toHaveText(VIDEO_CONTENT_ERROR);
 }

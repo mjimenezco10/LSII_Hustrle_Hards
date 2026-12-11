@@ -109,7 +109,7 @@ class VideoPagesCacheTest {
     }
 
     private String bearer(String username) {
-        return "Bearer " + jwtService.generateToken(username);
+        return "Bearer " + TestSessions.accessToken(jwtService, userRepository, username);
     }
 
     @Test
@@ -186,6 +186,16 @@ class VideoPagesCacheTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.content[0].author").value("alicia"));
+    }
+
+    @Test
+    void deletingAVideoRemovesTheCachedPages() throws Exception {
+        mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(delete("/api/videos/" + aliceVideoId).header("Authorization", bearer("alice")))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/videos")).andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test

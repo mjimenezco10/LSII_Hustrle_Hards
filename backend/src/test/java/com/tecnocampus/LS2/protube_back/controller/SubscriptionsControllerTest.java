@@ -67,7 +67,7 @@ class SubscriptionsControllerTest {
         userRepository.save(new User("alice", "alice@example.com", "hash"));
         bob = userRepository.save(new User("bob", "bob@example.com", "hash"));
         carol = userRepository.save(new User("carol", "carol@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
         flushAndClear();
     }
 
@@ -235,15 +235,15 @@ class SubscriptionsControllerTest {
     void countsTheSubscribersOfTheLoggedInUser() throws Exception {
         uploaded("Bob video", bob, "2024-01-01T00:00:00Z");
         mockMvc.perform(withToken(channel(put(CHANNEL), "bob"))).andExpect(status().isOk());
-        token = jwtService.generateToken("carol");
+        token = TestSessions.accessToken(jwtService, userRepository, "carol");
         mockMvc.perform(withToken(channel(put(CHANNEL), "bob"))).andExpect(status().isOk());
         flushAndClear();
 
-        token = jwtService.generateToken("bob");
+        token = TestSessions.accessToken(jwtService, userRepository, "bob");
         mockMvc.perform(withToken(get("/api/subscriptions/subscribers")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subscribers").value(2));
-        token = jwtService.generateToken("alice");
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
         mockMvc.perform(withToken(get("/api/subscriptions/subscribers")))
                 .andExpect(jsonPath("$.subscribers").value(0));
     }
@@ -259,7 +259,7 @@ class SubscriptionsControllerTest {
 
     @Test
     void rejectsATokenOfAUserThatNoLongerExists() throws Exception {
-        token = jwtService.generateToken("ghost");
+        token = TestSessions.accessToken(jwtService, userRepository, "ghost");
 
         mockMvc.perform(withToken(channel(put(CHANNEL), "bob"))).andExpect(status().isUnauthorized());
         mockMvc.perform(withToken(get("/api/subscriptions/videos"))).andExpect(status().isUnauthorized());

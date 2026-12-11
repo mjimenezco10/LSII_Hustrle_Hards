@@ -6,6 +6,9 @@ import com.tecnocampus.LS2.protube_back.services.GoogleAccount;
 import com.tecnocampus.LS2.protube_back.services.GoogleTokenVerifier;
 import com.tecnocampus.LS2.protube_back.services.InvalidGoogleTokenException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -138,7 +141,44 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("alice", "wrong-password")))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Invalid username or password"));
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice@mail.com", "ALICE@MAIL.COM", " Alice@Mail.com "})
+    void loginAcceptsTheEmailInAnyCase(String email) throws Exception {
+        register("alice", "alice@mail.com");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(email, "password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.username").value("alice"));
+    }
+
+    // The same answer in every case, so nobody can find out which accounts exist
+    @ParameterizedTest
+    @CsvSource({"alice, wrong-password", "alice@mail.com, wrong-password", "ghost, password123",
+            "ghost@mail.com, password123"})
+    void everyFailedLoginGetsTheSameAnswer(String usernameOrEmail, String password) throws Exception {
+        register("alice", "alice@mail.com");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(usernameOrEmail, password)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"))
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
+    }
+
+    @Test
+    void loginWithoutUsernameOrEmailIsRejected() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(" ", "password123")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.username").value("Username or email is required"));
     }
 
     @Test
@@ -186,6 +226,22 @@ class AuthControllerTest {
         return """
                 {"credential": "%s"}
                 """.formatted(credential);
+    }
+
+    // Its random password is unknown: the answer does not reveal that the account exists or that it uses Google
+    @Test
+    void aGoogleAccountWithoutPasswordCannotLogInWithItsEmail() throws Exception {
+        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-carol", "carol@gmail.com", "Carol"));
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(googleBody("google-token")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("carol@gmail.com", "password123")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"));
     }
 
     @Test
@@ -330,6 +386,67 @@ class AuthControllerTest {
 
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + refreshToken))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private JsonNode sessionOf(String username, String email) throws Exception {
+        String response = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerBody(username, email, "password123")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response);
+    }
+
+    @Test
+    void logoutRevokesTheAccessAndRefreshTokens() throws Exception {
+        JsonNode session = sessionOf("alice", "alice@mail.com");
+        String token = session.get("token").asText();
+        String refreshToken = session.get("refreshToken").asText();
+
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(refreshToken)))
+                .andExpect(status().isUnauthorized());
+        // A revoked token cannot log out again either
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutKeepsTheAccountUsableWithANewLogin() throws Exception {
+        String oldToken = register("alice", "alice@mail.com");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isNoContent());
+
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("alice", "password123")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String newToken = objectMapper.readTree(response).get("token").asText();
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutRequiresAToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void revokedTokenStillBrowsesThePublicRoutesAsAVisitor() throws Exception {
+        String token = register("alice", "alice@mail.com");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/videos").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     @Test
