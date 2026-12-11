@@ -126,6 +126,28 @@ class AuthServiceTest {
     }
 
     @Test
+    void loginShouldFindTheAccountByEmailWhenTheTextHasAnAt() {
+        when(userRepository.findByEmailIgnoreCase("Alice@Mail.com"))
+                .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));
+        when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
+        when(jwtService.generateToken(any(), eq("alice"), eq(0L))).thenReturn("token");
+
+        AuthResponse response = authService.login(new LoginRequest(" Alice@Mail.com ", "password123"));
+
+        assertEquals("token", response.token());
+        assertEquals("alice", response.user().username());
+        verify(userRepository, never()).findByUsername(any());
+    }
+
+    @Test
+    void loginShouldFailWithUnknownEmail() {
+        when(userRepository.findByEmailIgnoreCase("ghost@mail.com")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(new LoginRequest("ghost@mail.com", "password123")));
+    }
+
+    @Test
     void getCurrentUserShouldReturnUser() {
         when(userRepository.findByUsername("alice"))
                 .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));

@@ -6,6 +6,9 @@ import com.tecnocampus.LS2.protube_back.services.GoogleAccount;
 import com.tecnocampus.LS2.protube_back.services.GoogleTokenVerifier;
 import com.tecnocampus.LS2.protube_back.services.InvalidGoogleTokenException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -138,7 +141,44 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("alice", "wrong-password")))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Invalid username or password"));
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice@mail.com", "ALICE@MAIL.COM", " Alice@Mail.com "})
+    void loginAcceptsTheEmailInAnyCase(String email) throws Exception {
+        register("alice", "alice@mail.com");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(email, "password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.user.username").value("alice"));
+    }
+
+    // The same answer in every case, so nobody can find out which accounts exist
+    @ParameterizedTest
+    @CsvSource({"alice, wrong-password", "alice@mail.com, wrong-password", "ghost, password123",
+            "ghost@mail.com, password123"})
+    void everyFailedLoginGetsTheSameAnswer(String usernameOrEmail, String password) throws Exception {
+        register("alice", "alice@mail.com");
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(usernameOrEmail, password)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"))
+                .andExpect(jsonPath("$.fieldErrors").isEmpty());
+    }
+
+    @Test
+    void loginWithoutUsernameOrEmailIsRejected() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(" ", "password123")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.username").value("Username or email is required"));
     }
 
     @Test
