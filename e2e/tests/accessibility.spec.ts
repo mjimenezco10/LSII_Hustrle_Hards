@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  commentAs,
   findInVideoGrid,
   loginAsNewUser,
   publishVideoTheServerRejects,
@@ -107,6 +108,29 @@ for (const theme of THEMES) {
       await page.goto(`/profile/${user.username}`);
       await page.getByRole('button', { name: 'Edit profile' }).click();
       await expectNoViolations(page, page.getByRole('heading', { name: 'Edit your profile' }));
+    });
+
+    test('editing and deleting a comment has no WCAG 2.1 AA violations', async ({ page, request }) => {
+      const user = await loginAsNewUser(page, request);
+      const other = await registerNewUser(request, 'a11y');
+      const id = await uploadVideoAs(request, user, `A11y comments ${Date.now()}`);
+      const commentId = await commentAs(request, user, id, 'Comment with a reply');
+      await commentAs(request, other, id, 'The reply', commentId);
+      await page.goto(`/videos/${id}`);
+
+      await page.getByRole('button', { name: 'Edit your comment' }).click();
+      await page.route(`**/comments/${commentId}`, (route) => route.abort());
+      await page.getByRole('textbox', { name: 'Edit your comment' }).fill('Edited');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expectNoViolations(page, page.getByRole('alert'));
+      await page.unroute(`**/comments/${commentId}`);
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect(page.getByText('(edited)')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Delete your comment' }).click();
+      await expectNoViolations(page, page.getByRole('button', { name: 'Yes, delete' }));
+      await page.getByRole('button', { name: 'Yes, delete' }).click();
+      await expectNoViolations(page, page.getByText('[deleted]'));
     });
 
     test('the phone layout has no WCAG 2.1 AA violations', async ({ page, request }) => {

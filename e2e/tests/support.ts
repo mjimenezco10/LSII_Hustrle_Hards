@@ -92,6 +92,24 @@ export async function uploadVideoAs(
   return id as number;
 }
 
+/** Comments on a video as the given user through the API, or replies to the comment `replyTo`. Returns its id. */
+export async function commentAs(
+  request: APIRequestContext,
+  user: RegisteredUser,
+  videoId: number,
+  text: string,
+  replyTo?: number
+): Promise<number> {
+  const path = replyTo === undefined ? 'comments' : `comments/${replyTo}/replies`;
+  const created = await request.post(`${BACKEND_URL}/api/videos/${videoId}/${path}`, {
+    headers: { Authorization: `Bearer ${user.token}` },
+    data: { text },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = await created.json();
+  return id as number;
+}
+
 /**
  * Finds a video in the home grid as a user would: the grid shows the newest videos first, so when other tests have
  * uploaded enough videos the seed ones are on a later page, behind "Load more".

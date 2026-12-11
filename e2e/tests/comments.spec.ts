@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { BACKEND_URL } from '../env';
-import { loginAsNewUser, newUser, openVideoFromSearch, SEED_VIDEOS, userMenu } from './support';
+import {
+  commentAs,
+  loginAsNewUser,
+  newUser,
+  openVideoFromSearch,
+  registerNewUser,
+  SEED_VIDEOS,
+  uploadVideoAs,
+  userMenu,
+} from './support';
 
 test.describe('Comment on a video', () => {
   test('a logged-in user comments and the comment is shown first and saved', async ({ page, request }) => {
@@ -106,5 +115,83 @@ test.describe('Reply to and like comments', () => {
     await visitor.getByRole('button', { name: `Like comment by @${author.username}, 0 likes` }).click();
     await expect(visitor).toHaveURL(/\/login$/);
     await visitor.close();
+  });
+});
+
+test.describe('Edit and delete your own comments', () => {
+  test('the author edits a comment and deletes it', async ({ page, request }) => {
+    const user = await loginAsNewUser(page, request);
+    const videoId = await uploadVideoAs(request, user, `E2E own comments ${Date.now()}`);
+    await commentAs(request, user, videoId, 'Frist!');
+    await page.goto(`/videos/${videoId}`);
+    const comments = page.getByRole('list', { name: 'Comments' });
+
+    await comments.getByRole('button', { name: 'Edit your comment' }).click();
+    await comments.getByRole('textbox', { name: 'Edit your comment' }).fill('First!');
+    await comments.getByRole('button', { name: 'Save' }).click();
+    await expect(comments.getByText('First!')).toBeVisible();
+    await expect(comments.getByText('(edited)')).toBeVisible();
+    // Stored by the backend, not only shown after saving
+    await page.reload();
+    await expect(comments.getByText('First!')).toBeVisible();
+    await expect(comments.getByText('(edited)')).toBeVisible();
+
+    // Cancelling keeps it
+    await comments.getByRole('button', { name: 'Delete your comment' }).click();
+    await comments.getByRole('button', { name: 'Cancel' }).click();
+    await expect(comments.getByText('First!')).toBeVisible();
+    await comments.getByRole('button', { name: 'Delete your comment' }).click();
+    await comments.getByRole('button', { name: 'Yes, delete' }).click();
+    await expect(page.getByText('No comments yet.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('No comments yet.')).toBeVisible();
+  });
+
+  test('a deleted comment keeps the replies of others and goes away with the last one', async ({ page, request }) => {
+    const user = await loginAsNewUser(page, request);
+    const other = await registerNewUser(request, 'other');
+    const videoId = await uploadVideoAs(request, user, `E2E deleted comment ${Date.now()}`);
+    const commentId = await commentAs(request, user, videoId, 'Is anyone there?');
+    const replyId = await commentAs(request, other, videoId, 'Yes, me', commentId);
+    await page.goto(`/videos/${videoId}`);
+
+    await page.getByRole('button', { name: 'Delete your comment' }).click();
+    await page.getByRole('button', { name: 'Yes, delete' }).click();
+
+    const replies = page.getByRole('list', { name: 'Replies to a deleted comment' });
+    const expectDeleted = async () => {
+      await expect(page.getByText('[deleted]')).toBeVisible();
+      await expect(replies.getByText('Yes, me')).toBeVisible();
+      await expect(page.getByText('Is anyone there?')).toBeHidden();
+    };
+    await expectDeleted();
+    await page.reload();
+    await expectDeleted();
+
+    const deleted = await request.delete(`${BACKEND_URL}/api/videos/${videoId}/comments/${replyId}`, {
+      headers: { Authorization: `Bearer ${other.token}` },
+    });
+    expect(deleted.status()).toBe(204);
+    await page.reload();
+    await expect(page.getByText('No comments yet.')).toBeVisible();
+  });
+
+  test('another user has no actions on the comment and the API denies them', async ({ page, request }) => {
+    const author = await registerNewUser(request, 'author');
+    const videoId = await uploadVideoAs(request, author, `E2E other comments ${Date.now()}`);
+    const commentId = await commentAs(request, author, videoId, 'Hands off');
+    const other = await loginAsNewUser(page, request);
+
+    await page.goto(`/videos/${videoId}`);
+    await expect(page.getByRole('button', { name: `Reply to @${author.username}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit your comment' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Delete your comment' })).toBeHidden();
+
+    const url = `${BACKEND_URL}/api/videos/${videoId}/comments/${commentId}`;
+    const headers = { Authorization: `Bearer ${other.token}` };
+    expect((await request.put(url, { headers, data: { text: 'Hacked' } })).status()).toBe(403);
+    expect((await request.delete(url, { headers })).status()).toBe(403);
+    await page.reload();
+    await expect(page.getByText('Hands off')).toBeVisible();
   });
 });
