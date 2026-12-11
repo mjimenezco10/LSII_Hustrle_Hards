@@ -30,4 +30,9 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             WHERE r.user = :user OR r.video IN (SELECT v FROM Video v WHERE v.uploader = :user)
             """)
     int deleteAllOfUser(@Param("user") User user);
+
+    // Deleting a video
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Rating r WHERE r.video.id = :videoId")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }

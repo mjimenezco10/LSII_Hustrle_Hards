@@ -54,4 +54,13 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @Modifying
     @Query("DELETE FROM Comment c WHERE c.id IN :ids")
     int deleteByIdIn(@Param("ids") Collection<Long> ids);
+
+    // Deleting a video: replies first, as they point to their top-level comment
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Comment c WHERE c.video.id = :videoId AND c.parent IS NOT NULL")
+    int deleteRepliesByVideoId(@Param("videoId") Long videoId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Comment c WHERE c.video.id = :videoId")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }

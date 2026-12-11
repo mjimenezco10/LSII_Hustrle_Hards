@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearchRepository {
 
@@ -19,6 +20,14 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
     @Modifying
     @Query("UPDATE Video v SET v.author = :author WHERE v.uploader = :uploader")
     int renameAuthorOfUploads(@Param("uploader") User uploader, @Param("author") String author);
+
+    /**
+     * Deleting a video: reads it and locks its row until the transaction ends. Comments, ratings, favourites and views
+     * added meanwhile wait for the lock, so none can appear between deleting them and deleting the video. Native
+     * because the PESSIMISTIC_WRITE of Hibernate is FOR NO KEY UPDATE, which does not stop rows that point to this one.
+     */
+    @Query(value = "SELECT * FROM videos WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Video> findByIdForDeletion(@Param("id") Long id);
 
     boolean existsByStoreId(String storeId);
 

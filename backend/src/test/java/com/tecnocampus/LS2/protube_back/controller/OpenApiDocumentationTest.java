@@ -57,6 +57,8 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.summary").value("Edit a video"))
                 .andExpect(jsonPath("$.paths['/api/videos/{id}'].put.responses['403'].description")
                         .value("The video belongs to someone else"))
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].delete.responses['204']").exists())
+                .andExpect(jsonPath("$.paths['/api/videos/{id}'].delete.responses['403']").exists())
                 .andExpect(jsonPath("$.paths['/api/videos'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/account'].delete.responses['204']").exists());
     }

@@ -33,4 +33,9 @@ public interface FavouriteRepository extends JpaRepository<Favourite, Long> {
             WHERE f.user = :user OR f.video IN (SELECT v FROM Video v WHERE v.uploader = :user)
             """)
     int deleteAllOfUser(@Param("user") User user);
+
+    // Deleting a video
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Favourite f WHERE f.video.id = :videoId")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }

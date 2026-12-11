@@ -110,6 +110,22 @@ for (const theme of THEMES) {
       await expectNoViolations(page, page.getByRole('heading', { name: 'Edit your profile' }));
     });
 
+    test('the dialog to delete a video has no WCAG 2.1 AA violations', async ({ page, request }) => {
+      const user = await loginAsNewUser(page, request);
+      // The owner of a video, asked to confirm before deleting it
+      const ownId = await uploadVideoAs(request, user, `A11y own video ${Date.now()}`);
+      await page.goto(`/videos/${ownId}`);
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Delete this video?' });
+      await expectNoViolations(page, dialog);
+      // ...and told why it could not be deleted
+      await page.route(`**/api/videos/${ownId}`, (route) =>
+        route.request().method() === 'DELETE' ? route.abort() : route.fallback()
+      );
+      await dialog.getByRole('button', { name: 'Delete video' }).click();
+      await expectNoViolations(page, dialog.getByRole('alert'));
+    });
+
     test('the phone layout has no WCAG 2.1 AA violations', async ({ page, request }) => {
       // HH-91: logo-only navbar, wrapped settings sections and the analytics table shown as blocks
       await page.setViewportSize({ width: 360, height: 740 });

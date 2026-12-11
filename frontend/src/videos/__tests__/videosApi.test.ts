@@ -1,5 +1,6 @@
 import axios from 'axios';
 import {
+  deleteVideo,
   fetchVideo,
   fetchVideos,
   isNotFound,
@@ -84,6 +85,14 @@ describe('videosApi', () => {
 
     await expect(updateVideo(7, changes)).resolves.toEqual(updated);
     expect(mockedAxios.put).toHaveBeenCalledWith('other/videos/7', changes);
+  });
+
+  it('deletes a video', async () => {
+    mockedAxios.delete.mockResolvedValueOnce({});
+
+    await deleteVideo(7);
+
+    expect(mockedAxios.delete).toHaveBeenCalledWith('other/videos/7');
   });
 
   it('detects not found errors', () => {

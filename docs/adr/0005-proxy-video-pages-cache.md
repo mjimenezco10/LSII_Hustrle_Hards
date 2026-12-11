@@ -22,9 +22,9 @@ Apply the **Proxy** pattern through Spring Cache:
   from `VideosController` goes to the proxy, which returns the cached page if the key exists and only calls the real
   method when it does not, storing its result. The service does not know the cache exists.
 * **Invalidation**: `@CacheEvict(cacheNames = VIDEO_PAGES_CACHE, allEntries = true)` on every change to what a page
-  shows: `VideoService.updateVideo`, `VideoUploadService.upload`, `AccountService.changeUsername` (the author of the
-  uploads) and `AccountDeletionService.deleteAccount`. `AppStartupRunner` also clears it on startup, because Redis
-  keeps the pages while the backend restarts.
+  shows: `VideoService.updateVideo`, `VideoUploadService.upload`, `VideoDeletionService.deleteVideo`,
+  `AccountService.changeUsername` (the author of the uploads) and `AccountDeletionService.deleteAccount`.
+  `AppStartupRunner` also clears it on startup, because Redis keeps the pages while the backend restarts.
 * **Where the pages live**: `spring.cache.type` (`ENV_PROTUBE_CACHE`) picks the `CacheManager`: `none` (default,
   nothing cached) or `redis` (the `redis` service of `compose.yaml`). `CacheConfig` sets the TTL
   (`pro_tube.cache.ttl-minutes`), the `protube:` prefix, JSON of the exact page type, and a `LoggingCacheErrorHandler`
@@ -56,6 +56,6 @@ Apply the **Proxy** pattern through Spring Cache:
 
 `CacheConfigTest` (Redis errors are logged, TTL and prefix, a page stored as JSON and read back with its type),
 `VideoPagesCacheTest` (against a throwaway Redis with Testcontainers: the list is served from Redis until a video is
-edited, a rejected edit keeps the pages, searches are cached per trimmed query, page and size, renaming the uploader
-and deleting the account evict them) and `VideoPagesCacheUnavailableTest` (the list is read from the database when
+edited, a rejected edit keeps the pages, searches are cached per trimmed query, page and size, deleting a video,
+renaming the uploader and deleting the account evict them) and `VideoPagesCacheUnavailableTest` (the list is read from the database when
 Redis is down).
