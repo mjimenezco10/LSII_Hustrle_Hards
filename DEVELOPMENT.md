@@ -67,7 +67,10 @@ Never commit real secrets or personal paths. The shared run configurations in `.
 The API requires authentication by default. Only documented public browsing, authentication, and view-count routes
 are explicitly public in `SecurityConfig`; new API endpoints therefore stay protected unless deliberately opened.
 CORS uses exact origins from `ENV_PROTUBE_CORS_ALLOWED_ORIGINS`. The Docker Compose frontend is same-origin with the
-API and does not need an additional public CORS origin.
+API and does not need an additional public CORS origin: nginx forwards the browser's `Host` (with its port) and
+`X-Forwarded-Proto`/`X-Forwarded-Port` (the `https` of a Cloudflare tunnel is kept), and the backend applies them
+(`server.forward-headers-strategy=native`). Without them Spring sees another origin and answers `403 Invalid CORS
+request`, so the login fails with "Unexpected error".
 
 Sessions use a short-lived access token and a long-lived refresh token (JWTs signed with `ENV_PROTUBE_JWT_SECRET`).
 Logging out is done on the server (US-02): every user has a `tokenVersion`, copied into both tokens as the `ver` claim,
@@ -139,7 +142,7 @@ mvn spring-boot:run
   in-memory database) and loads initial data (`pro_tube.load_initial_data=true`). The data is kept between restarts.
 * From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`); it reads
   `ENV_PROTUBE_STORE_DIR` from your environment (section 2). Do not commit personal values in `.run/`.
-* CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
+* CORS allows the Vite dev server origins (`ENV_PROTUBE_CORS_ALLOWED_ORIGINS`), so it can call the API directly.
 * API documentation: **Swagger UI** at http://localhost:8080/swagger-ui.html and the OpenAPI description at
   http://localhost:8080/v3/api-docs (springdoc, only the `/api/**` endpoints). To try the endpoints that need a user,
   log in with `POST /api/auth/login`, click **Authorize** and paste the token. Both are public, also in `prod`.
