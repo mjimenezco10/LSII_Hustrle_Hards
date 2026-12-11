@@ -5,7 +5,7 @@ import type { AuthResponse, User } from './authApi';
 export type AuthContextValue = {
   /** null when nobody is logged in */
   user: User | null;
-  /** Logs in with username and password and keeps the session. */
+  /** Logs in with the username or the email and the password and keeps the session. */
   login: (username: string, password: string) => Promise<void>;
   /** Creates an account, logs in and keeps the session. */
   register: (username: string, email: string, password: string) => Promise<void>;

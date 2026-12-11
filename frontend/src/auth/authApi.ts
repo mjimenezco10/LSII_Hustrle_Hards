@@ -44,9 +44,9 @@ export async function register(username: string, email: string, password: string
   return response.data;
 }
 
-/** Logs in with username and password (`POST /api/auth/login`). */
-export async function login(username: string, password: string): Promise<AuthResponse> {
-  const response = await axios.post<AuthResponse>(`${authUrl()}/login`, { username, password });
+/** Logs in with the username or the email, both sent as `username`, and the password (`POST /api/auth/login`). */
+export async function login(usernameOrEmail: string, password: string): Promise<AuthResponse> {
+  const response = await axios.post<AuthResponse>(`${authUrl()}/login`, { username: usernameOrEmail, password });
   return response.data;
 }
 

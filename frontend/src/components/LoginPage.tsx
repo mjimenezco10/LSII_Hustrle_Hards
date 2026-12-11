@@ -18,7 +18,7 @@ function validate(mode: Mode, username: string, email: string, password: string,
   const trimmedUsername = username.trim();
 
   if (!trimmedUsername) {
-    errors.username = t('auth.usernameRequired');
+    errors.username = t(mode === 'register' ? 'auth.usernameRequired' : 'auth.usernameOrEmailRequired');
   } else if (mode === 'register' && (trimmedUsername.length < 3 || trimmedUsername.length > 30)) {
     errors.username = t('auth.usernameLength');
   } else if (mode === 'register' && !USERNAME_PATTERN.test(trimmedUsername)) {
@@ -47,7 +47,7 @@ type Props = {
   onSuccess: () => void;
 };
 
-/** Login form (username and password, or Google). `onSuccess` runs after logging in. */
+/** Login form (username or email and password, or Google). `onSuccess` runs after logging in. */
 const LoginPage = ({ onSuccess }: Props) => {
   const { login, register, loginWithGoogle } = useAuth();
   const { t, language } = useTranslation();
@@ -107,6 +107,9 @@ const LoginPage = ({ onSuccess }: Props) => {
     }
   };
 
+  // The same input is the username of the new account, or the username or email of an existing one
+  const usernameLabel = isRegister ? t('auth.username') : t('auth.usernameOrEmail');
+
   const inputClass = (field: string) => `form-control${fieldErrors[field] ? ' is-invalid' : ''}`;
 
   // Ids of the messages below each input, so screen readers announce which field is wrong and why
@@ -155,10 +158,10 @@ const LoginPage = ({ onSuccess }: Props) => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                placeholder={t('auth.username')}
+                placeholder={usernameLabel}
                 {...errorAttributes('username')}
               />
-              <label htmlFor="username">{t('auth.username')}</label>
+              <label htmlFor="username">{usernameLabel}</label>
               <div id={errorId('username')} className="invalid-feedback">
                 {fieldErrors.username}
               </div>
