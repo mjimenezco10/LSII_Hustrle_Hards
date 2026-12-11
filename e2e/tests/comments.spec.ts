@@ -29,9 +29,10 @@ test.describe('Comment on a video', () => {
     await expect(first).toContainText(text);
     await expect(page.getByLabel('Add a comment')).toHaveValue('');
 
-    // It was stored by the backend, not only added to the page
+    // It was stored by the backend, not only added to the page. Other tests comment on the same video in parallel,
+    // so after the reload it is looked up by its text instead of expected first.
     await page.reload();
-    await expect(comments.getByRole('listitem').first()).toContainText(text);
+    await expect(comments.getByRole('listitem').filter({ hasText: text })).toHaveCount(1);
   });
 
   test('an anonymous visitor logs in from the video and comes back to comment', async ({ page, request }) => {
