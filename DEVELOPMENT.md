@@ -282,7 +282,7 @@ single origin (http://localhost:8080). The Maven `prod` profile:
 
 1. Downloads Node/npm into `backend/target/`, runs `npm install` and `npm run build:prod` in `frontend/`.
 2. Copies `frontend/dist/` into the jar's `static/` folder.
-3. Activates the Spring `prod` profile (`ddl-auto=update`; the video store is only imported when
+3. Activates the Spring `prod` profile (the video store is only imported when
    `ENV_PROTUBE_LOAD_INITIAL_DATA=true`).
 
 `frontend/.env.production` leaves `VITE_API_DOMAIN`/`VITE_MEDIA_DOMAIN` empty, so the built SPA calls the API with
@@ -409,6 +409,42 @@ run it locally:
    `ENV_PROTUBE_DB_PASS`.
 3. Run the backend with the `prod` profile (`mvn -Pprod spring-boot:run`).
 
+### Database migrations
+
+The schema belongs to [Flyway](https://documentation.red-gate.com/flyway) ([ADR 0006](./docs/adr/0006-flyway-migrations.md)):
+on startup, before Hibernate, it runs the files of `backend/src/main/resources/db/migration` that the database does not
+have yet and records them in the table `flyway_schema_history`. Hibernate only checks the result
+(`ddl-auto=validate`, in every profile): the backend does not start if a table or a column of an entity is missing.
+
+To change the schema:
+
+1. Change the entity.
+2. Add `V<next number>__<short_description>.sql` (two underscores) with the SQL, e.g. `V3__add_videos_language.sql`:
+   ```sql
+   ALTER TABLE videos ADD COLUMN language varchar(10);
+   ```
+   A new `NOT NULL` column needs a `DEFAULT` (or an `UPDATE` first), because the tables already have rows.
+3. Run the backend or any `@SpringBootTest`: both start from the migrations, and fail if the SQL is wrong or does not
+   match the entities. `validate` only looks at tables, columns and types, not at nullability, lengths, constraints,
+   foreign keys or indexes: review those in the SQL. A new `VideoCategory` also needs a migration that replaces
+   `videos_category_check`, or saving a video with it fails.
+
+Rules: never edit or rename a migration that is in `develop` (its checksum is recorded and the backend would not start:
+`Migration checksum mismatch`), write another one instead. If two branches take the same number, the second one to be
+merged renumbers its file. Never set `SPRING_JPA_HIBERNATE_DDL_AUTO`: it overrides `validate`.
+
+Databases created before Flyway keep their data: they are marked as being at V1 without running it
+(`baseline-on-migrate`) and continue with V2. Make a backup before the first start anyway (on Windows from Git Bash:
+the `>` of PowerShell 5.1 changes the encoding of the file):
+
+```bash
+docker compose up -d db
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > protube-backup.sql
+```
+
+To see what a database has: `select version, description, type, success from flyway_schema_history;` (the type is
+`BASELINE` for the V1 of those databases).
+
 ## 6. Workflow reminders
 
 * `main` and `develop` are protected by a ruleset: work in a `task/<issue>-short-name` branch from `develop` and open
@@ -421,6 +457,9 @@ run it locally:
 
 ## Troubleshooting
 
+* **`Schema-validation: missing column ...` (or `missing table`)**: an entity changed without its migration, see
+  [Database migrations](#database-migrations). In an old database, it was created by a version older than V1: start it
+  once with commit `4bb2b80`, which still uses `ddl-auto=update`, and then with the current version.
 * **`Could not resolve placeholder 'ENV_PROTUBE_STORE_DIR'`** (or `ENV_PROTUBE_DB_USER`, ...): the variable isn't
   set in the environment of the process running the app. IDEs usually need a restart to pick up new OS-level
   variables.

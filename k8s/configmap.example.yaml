@@ -1,5 +1,6 @@
 # Non-secret settings of the backend (protube-config), as used on the Raspberry Pi (K3s).
 # Same keys as the ConfigMap running on the Pi (checked on 05/12/2026). Copy to configmap.yaml, adjust the values and apply: kubectl -n protube apply -f k8s/configmap.yaml
+# SPRING_JPA_HIBERNATE_DDL_AUTO was removed with the Flyway migrations: remove it from the Pi too (docs/KUBERNETES_DEPLOYMENT.md).
 # The Pi uses local media storage and no cache: S3/SeaweedFS and Redis are only deployed with Docker Compose.
 apiVersion: v1
 kind: ConfigMap
@@ -7,7 +8,6 @@ metadata:
   name: protube-config
 data:
   SPRING_PROFILES_ACTIVE: prod
-  SPRING_JPA_HIBERNATE_DDL_AUTO: update
   ENV_PROTUBE_DB_HOST: postgres
   ENV_PROTUBE_DB_PORT: "5432"
   ENV_PROTUBE_DB: protube
