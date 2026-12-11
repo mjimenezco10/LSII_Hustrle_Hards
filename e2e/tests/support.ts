@@ -112,13 +112,18 @@ export async function commentAs(
 
 /**
  * Finds a video in the home grid as a user would: the grid shows the newest videos first, so when other tests have
- * uploaded enough videos the seed ones are on a later page, behind "Load more".
+ * uploaded enough videos the seed ones are on a later page, behind "Load more". `labels` are the names of the grid and
+ * of that button when the interface is not in English.
  */
-export async function findInVideoGrid(page: Page, title: string): Promise<Locator> {
-  const link = page.getByRole('list', { name: 'Videos' }).getByRole('link', { name: title });
+export async function findInVideoGrid(
+  page: Page,
+  title: string,
+  labels = { grid: 'Videos', loadMore: 'Load more' }
+): Promise<Locator> {
+  const link = page.getByRole('list', { name: labels.grid }).getByRole('link', { name: title });
   await expect(async () => {
     if (!(await link.isVisible())) {
-      await page.getByRole('button', { name: 'Load more' }).click({ timeout: 2_000 });
+      await page.getByRole('button', { name: labels.loadMore }).click({ timeout: 2_000 });
     }
     await expect(link).toBeVisible({ timeout: 2_000 });
   }).toPass();
