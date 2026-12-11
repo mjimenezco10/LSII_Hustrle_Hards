@@ -81,6 +81,12 @@ for (const theme of THEMES) {
       await page.goto(`/videos/${id}`);
       await expectNoViolations(page, page.getByRole('heading', { level: 1, name: title }));
 
+      // The owner of a video, asked to confirm before deleting it
+      const ownId = await uploadVideoAs(request, user, `A11y own video ${Date.now()}`);
+      await page.goto(`/videos/${ownId}`);
+      await page.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expectNoViolations(page, page.getByRole('dialog', { name: 'Delete this video?' }));
+
       await page.goto('/upload');
       await expectNoViolations(page, page.getByRole('heading', { level: 1 }));
 
