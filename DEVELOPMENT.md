@@ -135,8 +135,8 @@ mvn spring-boot:run
 ```
 
 * Starts on **http://localhost:8080** with the `dev` profile (active by default through the Maven `dev` profile).
-* `dev` uses an in-memory H2 database and loads initial data (`pro_tube.load_initial_data=true`). All data is lost
-  on restart.
+* `dev` uses the PostgreSQL of the `db` service of `compose.yaml` (`docker compose up -d db`; NFR-01, no H2 or
+  in-memory database) and loads initial data (`pro_tube.load_initial_data=true`). The data is kept between restarts.
 * From IntelliJ you can instead use the shared **ProtubeBackApplication** run configuration (`.run/`); it reads
   `ENV_PROTUBE_STORE_DIR` from your environment (section 2). Do not commit personal values in `.run/`.
 * CORS is open for `/api/**` and `/auth/**`, so the Vite dev server can call the API directly.
@@ -211,8 +211,9 @@ npm run test:ui                               # interactive mode, to debug
 npm run report                                # HTML report of the last run (traces of failed tests)
 ```
 
-Playwright starts its own servers, so nothing else has to be running: the backend on **8081** (`dev` profile, empty
-in-memory H2, video store recreated in `e2e/.store/` from `e2e/fixtures/store/`) and the frontend on **5174**,
+Playwright starts its own servers, so nothing else has to be running: the backend on **8081** (`dev` profile, a new and
+empty PostgreSQL container on **5433**, removed when the run ends, so Docker has to be running; video store recreated
+in `e2e/.store/` from `e2e/fixtures/store/`) and the frontend on **5174**,
 pointing to it. Every run therefore starts from the same fresh data. Outside CI, servers already listening on those
 ports are reused; stop them for a clean database. Change ports or the Maven command with `E2E_BACKEND_PORT`,
 `E2E_FRONTEND_PORT` and `E2E_MAVEN` (e.g. `E2E_MAVEN=./mvnw`). Rules for writing tests: [e2e/AGENTS.md](./e2e/AGENTS.md).
