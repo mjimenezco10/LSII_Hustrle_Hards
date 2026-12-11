@@ -277,6 +277,18 @@ describe('AnalyticsPage', () => {
       expect(screen.getByRole('cell', { name: '4,5/5 (2 valoraciones)' })).toBeInTheDocument();
     });
 
+    it('shows the rating and favourites of each video in Catalan', async () => {
+      localStorage.setItem('protube.language', 'ca');
+      mockedFetchMyAnalytics.mockResolvedValueOnce(analytics);
+
+      renderPage();
+
+      expect(await screen.findByRole('columnheader', { name: 'Valoració' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: 'Preferits' })).toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: '4,5/5 (2 valoracions)' })).toBeInTheDocument();
+      expect(screen.getByText('Encara no hi ha valoracions')).toBeInTheDocument();
+    });
+
     it('shows the empty state in Catalan', async () => {
       localStorage.setItem('protube.language', 'ca');
       mockedFetchMyAnalytics.mockResolvedValueOnce(empty);

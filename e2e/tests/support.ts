@@ -92,6 +92,16 @@ export async function uploadVideoAs(
   return id as number;
 }
 
+/** Rates a video from 1 to 5 as a new user through the API, for tests whose subject is not the rating. */
+export async function rateVideoAsNewUser(request: APIRequestContext, videoId: number, score: number): Promise<void> {
+  const rater = await registerNewUser(request, 'rater');
+  const rated = await request.put(`${BACKEND_URL}/api/videos/${videoId}/rating`, {
+    headers: { Authorization: `Bearer ${rater.token}` },
+    data: { score },
+  });
+  expect(rated.status(), await rated.text()).toBe(200);
+}
+
 /**
  * Finds a video in the home grid as a user would: the grid shows the newest videos first, so when other tests have
  * uploaded enough videos the seed ones are on a later page, behind "Load more".

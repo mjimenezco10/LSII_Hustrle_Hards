@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { BACKEND_URL } from '../env';
-import { loginAsNewUser, registerNewUser, uploadVideoAs } from './support';
+import { loginAsNewUser, rateVideoAsNewUser, registerNewUser, uploadVideoAs } from './support';
 
 test.describe('Analytics of my videos', () => {
   test('a user without videos sees the empty state', async ({ page, request }) => {
@@ -56,12 +56,7 @@ test.describe('Analytics of my videos', () => {
     await visitor.close();
 
     // Another one only rates it
-    const other = await registerNewUser(request, 'rater');
-    const rated = await request.put(`${BACKEND_URL}/api/videos/${videoId}/rating`, {
-      headers: { Authorization: `Bearer ${other.token}` },
-      data: { score: 5 },
-    });
-    expect(rated.ok()).toBeTruthy();
+    await rateVideoAsNewUser(request, videoId, 5);
 
     await page.reload();
     await expect(row.getByRole('cell', { name: '4.5/5 (2 ratings)' })).toBeVisible();
@@ -75,6 +70,8 @@ test.describe('Analytics of my videos', () => {
 
     const anonymous = await request.get(`${BACKEND_URL}/api/analytics`);
     expect(anonymous.status()).toBe(401);
+    await page.goto('/analytics');
+    await expect(page).toHaveURL(/\/login$/);
 
     await loginAsNewUser(page, request);
     await page.goto('/analytics');

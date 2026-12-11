@@ -11,7 +11,7 @@ export const analytics = defineMessages(
     loadError: 'Could not load your analytics.',
     retry: 'Retry',
     emptyTitle: 'No analytics yet',
-    emptyText: 'Upload your first video and its views, comments and likes will appear here.',
+    emptyText: 'Upload your first video and its views, comments, likes, ratings and favourites will appear here.',
     uploadVideo: 'Upload a video',
     totals: 'Totals',
     videos: 'Videos',
@@ -42,7 +42,8 @@ export const analytics = defineMessages(
       loadError: 'No se han podido cargar tus estadísticas.',
       retry: 'Reintentar',
       emptyTitle: 'Todavía no hay estadísticas',
-      emptyText: 'Sube tu primer vídeo y aquí aparecerán sus visualizaciones, comentarios y me gusta.',
+      emptyText:
+        'Sube tu primer vídeo y aquí aparecerán sus visualizaciones, comentarios, me gusta, valoraciones y favoritos.',
       uploadVideo: 'Subir un vídeo',
       totals: 'Totales',
       videos: 'Vídeos',
@@ -79,7 +80,8 @@ export const analytics = defineMessages(
       loadError: "No s'han pogut carregar les teves estadístiques.",
       retry: 'Torna-ho a provar',
       emptyTitle: 'Encara no hi ha estadístiques',
-      emptyText: "Penja el teu primer vídeo i aquí n'apareixeran les visualitzacions, els comentaris i els m'agrada.",
+      emptyText:
+        "Penja el teu primer vídeo i aquí n'apareixeran les visualitzacions, els comentaris, els m'agrada, les valoracions i els preferits.",
       uploadVideo: 'Penja un vídeo',
       totals: 'Totals',
       videos: 'Vídeos',

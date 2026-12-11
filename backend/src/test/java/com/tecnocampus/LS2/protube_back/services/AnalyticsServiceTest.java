@@ -66,8 +66,10 @@ class AnalyticsServiceTest {
     void addsUpTheCountersOfEveryVideoOfTheUser() {
         when(userRepository.existsByUsername("alice")).thenReturn(true);
         when(videoRepository.findStatisticsByUploader("alice")).thenReturn(List.of(
-                new VideoStatistics(2L, "Second", "2.jpg", Instant.parse("2026-11-10T10:00:00Z"), 5, 2, 3, 7, null, 0, 0),
-                new VideoStatistics(1L, "First", "1.jpg", Instant.parse("2026-11-01T10:00:00Z"), 1, 0, 0, 0, null, 0, 0)));
+                new VideoStatistics(2L, "Second", "2.jpg", Instant.parse("2026-11-10T10:00:00Z"),
+                        5, 2, 3, 7, null, 0, 0),
+                new VideoStatistics(1L, "First", "1.jpg", Instant.parse("2026-11-01T10:00:00Z"),
+                        1, 0, 0, 0, null, 0, 0)));
         when(videoViewRepository.findViewDatesOfUploaderSince(anyString(), any())).thenReturn(List.of());
 
         AnalyticsResponse analytics = analyticsService.getAnalytics("alice");

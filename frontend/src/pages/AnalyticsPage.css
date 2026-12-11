@@ -228,20 +228,6 @@
   .analytics-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-@media (max-width: 575.98px) {
-  .analytics-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .analytics-card-value {
-    font-size: 1.5rem;
-  }
-
-  .analytics-video img {
-    width: 72px;
-  }
 
   /* Each video becomes a block (title, then its numbers with their column name) instead of a table that scrolls
      sideways. The headers stay for screen readers; the labels come from data-label */
@@ -262,7 +248,8 @@
 
   .analytics-table tbody tr {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Views, comments, likes, rating (the longest value) and favourites */
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr) minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
     padding: 0.85rem 0;
     border-bottom: 1px solid var(--pt-border);
@@ -301,5 +288,28 @@
   .analytics-table td:nth-child(2)::before {
     display: inline;
     margin-right: 0.35rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .analytics-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-card-value {
+    font-size: 1.5rem;
+  }
+
+  .analytics-video img {
+    width: 72px;
+  }
+
+  .analytics-table tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The rating is the longest value ("4.5/5 (2 ratings)") */
+  .analytics-table td:nth-child(6) {
+    grid-column: span 2;
   }
 }
