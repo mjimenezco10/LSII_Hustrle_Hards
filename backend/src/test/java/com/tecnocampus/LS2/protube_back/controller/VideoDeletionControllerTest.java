@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -214,11 +214,14 @@ class VideoDeletionControllerTest {
         otherUser.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            videoRepository.findByIdForDeletion(videoId);
-            assertThrows(PessimisticLockingFailureException.class, () -> otherUser.executeWithoutResult(inner -> {
-                jdbc.execute("SET LOCAL lock_timeout = '200ms'");
-                jdbc.update("INSERT INTO video_views (video_id, viewed_at) VALUES (?, now())", videoId);
-            }));
+            videoDeletionService.deleteVideo(videoId, "alice");
+            UncategorizedSQLException e = assertThrows(UncategorizedSQLException.class,
+                    () -> otherUser.executeWithoutResult(inner -> {
+                        jdbc.execute("SET LOCAL lock_timeout = '200ms'");
+                        jdbc.update("INSERT INTO video_views (video_id, viewed_at) VALUES (?, now())", videoId);
+                    }));
+            // lock_not_available: the view was waiting for the lock
+            assertEquals("55P03", e.getSQLException().getSQLState());
         });
     }
 

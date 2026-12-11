@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import VideoDetailPage from '../VideoDetailPage';
@@ -103,6 +103,7 @@ const renderAt = (path: string, user: AuthContextValue['user'] = null) =>
           <Routes>
             <Route path="/videos/:id" element={<VideoDetailPage />} />
             <Route path="/" element={<p>Video list</p>} />
+            <Route path="/profile/:name" element={<p>Profile page</p>} />
             <Route path="/login" element={<p>Login page</p>} />
           </Routes>
         </MemoryRouter>
@@ -359,6 +360,19 @@ describe('VideoDetailPage', () => {
 
       expect(await screen.findByText('Video list')).toBeInTheDocument();
       expect(mockedDeleteVideo).toHaveBeenCalledWith(5);
+    });
+
+    it('does not go back to the list when the owner already left the page', async () => {
+      let finish = () => {};
+      mockedDeleteVideo.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      const { user, dialog } = await openDialog();
+      await user.click(within(dialog).getByRole('button', { name: 'Delete video' }));
+
+      await user.click(screen.getByRole('link', { name: 'Mark Ronson' }));
+      expect(screen.getByText('Profile page')).toBeInTheDocument();
+      await act(async () => finish());
+
+      expect(screen.getByText('Profile page')).toBeInTheDocument();
     });
 
     it('keeps it when the owner cancels', async () => {

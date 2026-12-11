@@ -65,7 +65,9 @@ const ConfirmDialog = ({ title, children, confirmLabel, busyLabel, busy, error, 
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-text`}
         aria-busy={busy}
-        className="share-dialog"
+        // Focusable by a click on its text, so Tab is still handled here and never reaches the page behind
+        tabIndex={-1}
+        className="share-dialog confirm-dialog"
         onKeyDown={keepFocusInside}
       >
         <div className="share-header">
@@ -73,7 +75,7 @@ const ConfirmDialog = ({ title, children, confirmLabel, busyLabel, busy, error, 
         </div>
         <p id={`${id}-text`}>{children}</p>
         {error && (
-          <p role="alert" className="text-danger">
+          <p role="alert" className="confirm-error">
             {error}
           </p>
         )}

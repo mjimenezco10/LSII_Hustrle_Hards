@@ -38,6 +38,21 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   });
 
+  it('keeps the focus inside after a click on its text', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Behind</button>
+        {dialog()}
+      </>
+    );
+
+    await user.click(screen.getByText('It cannot be undone.'));
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
   it('cancels with Escape, Cancel or a click outside', async () => {
     const user = userEvent.setup();
     const { container } = render(dialog());

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isUnauthorized, toApiError } from '../auth/authApi';
 import { useTranslation } from '../i18n/i18nContext';
@@ -21,6 +21,16 @@ const DeleteVideoButton = ({ videoId, title }: Props) => {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The owner may leave the page while the video is being deleted
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const cancel = useCallback(() => {
     setConfirming(false);
     setError(null);
@@ -40,7 +50,7 @@ const DeleteVideoButton = ({ videoId, title }: Props) => {
       }
     }
     // Replaced, so "Back" does not return to a video that no longer exists
-    navigate('/', { replace: true });
+    if (mounted.current) navigate('/', { replace: true });
   };
 
   return (

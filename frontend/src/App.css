@@ -710,6 +710,20 @@
 }
 
 /* Confirmation dialog: same box as the share one */
+.confirm-dialog {
+  outline: 0; /* the focus is only here after a click on the text; its buttons have their own ring */
+  overflow-wrap: anywhere; /* a long title without spaces */
+}
+
+.confirm-dialog .btn[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.confirm-error {
+  color: var(--pt-danger-text);
+}
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;
