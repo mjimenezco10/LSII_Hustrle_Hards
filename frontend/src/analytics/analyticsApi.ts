@@ -16,6 +16,11 @@ export type VideoAnalytics = {
   anonymousViews: number;
   comments: number;
   commentLikes: number;
+  /** From 1 to 5 with one decimal; null while the video has no ratings */
+  averageRating: number | null;
+  ratings: number;
+  /** Users who have the video saved as favourite now */
+  favourites: number;
 };
 
 /** Views of the videos of the user on one day. */

@@ -44,6 +44,9 @@ const analytics: Analytics = {
       anonymousViews: 600,
       comments: 5,
       commentLikes: 12,
+      averageRating: 4.5,
+      ratings: 2,
+      favourites: 1500,
     },
     {
       id: 7,
@@ -55,6 +58,9 @@ const analytics: Analytics = {
       anonymousViews: 200,
       comments: 0,
       commentLikes: 0,
+      averageRating: null,
+      ratings: 0,
+      favourites: 0,
     },
   ],
   dailyViews,
@@ -176,8 +182,22 @@ describe('AnalyticsPage', () => {
     const cells = within(rows[1])
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
-    expect(cells).toEqual(['Autumn in Girona', '10 Nov 2026', '1,000', '5', '12']);
+    expect(cells).toEqual(['Autumn in Girona', '10 Nov 2026', '1,000', '5', '12', '4.5/5 (2 ratings)', '1,500']);
     expect(within(rows[2]).getByRole('link', { name: 'Summer in Girona' })).toHaveAttribute('href', '/videos/7');
+  });
+
+  it('shows a dash instead of an average for a video without ratings', async () => {
+    mockedFetchMyAnalytics.mockResolvedValueOnce(analytics);
+
+    renderPage();
+
+    const rows = within(await screen.findByRole('table')).getAllByRole('row');
+    const [rating, favourites] = within(rows[2]).getAllByRole('cell').slice(-2);
+    expect(within(rating).getByText('—')).toBeInTheDocument();
+    // What a screen reader says instead of the dash
+    expect(within(rating).getByText('No ratings yet')).toBeInTheDocument();
+    expect(rating).not.toHaveTextContent(/NaN|0/);
+    expect(favourites).toHaveTextContent('0');
   });
 
   it('labels each counter with its column, for phones where the table header is hidden', async () => {
@@ -190,7 +210,7 @@ describe('AnalyticsPage', () => {
       .getAllByRole('cell')
       .map((cell) => cell.getAttribute('data-label'));
     // The first cell is the video itself: its title needs no label
-    expect(labels).toEqual([null, 'Published', 'Views', 'Comments', 'Comment likes']);
+    expect(labels).toEqual([null, 'Published', 'Views', 'Comments', 'Comment likes', 'Rating', 'Favourites']);
   });
 
   it('shows an empty state with a link to upload a video when I have no videos', async () => {
@@ -254,6 +274,7 @@ describe('AnalyticsPage', () => {
       expect(screen.getByText('Registrados: 35,2 % · Anónimos: 64,8 %')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Visualizaciones de los últimos 30 días' })).toBeInTheDocument();
       expect(screen.getByText('17 nov: 1 visualización')).toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: '4,5/5 (2 valoraciones)' })).toBeInTheDocument();
     });
 
     it('shows the empty state in Catalan', async () => {

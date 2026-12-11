@@ -159,6 +159,11 @@
   color: var(--pt-text-secondary);
 }
 
+.analytics-rating-count {
+  font-weight: 400;
+  color: var(--pt-text-secondary);
+}
+
 .analytics-video {
   display: flex;
   align-items: center;
