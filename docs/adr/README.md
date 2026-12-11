@@ -9,5 +9,7 @@ supersedes the old one instead of editing it.
 | [0001](./0001-strategy-media-storage.md) | Strategy: local or S3 media storage | `storage/MediaStorage` |
 | [0002](./0002-static-factory-dtos.md) | Static factory methods for the response DTOs | `controller/dto/*Response.from/of` |
 | [0003](./0003-observer-media-cleanup.md) | Observer: delete unused media files when the transaction ends | `storage/MediaCleanupEvent`, `MediaCleanupListener` |
+| [0004](./0004-chain-of-responsibility-jwt-filter.md) | Chain of Responsibility: the JWT filter in the Spring Security chain | `configuration/JwtAuthenticationFilter`, `SecurityConfig` |
+| [0005](./0005-proxy-video-pages-cache.md) | Proxy: the cache of the video pages with Spring Cache | `configuration/CacheConfig`, `@Cacheable` in `VideoService` |
 
 Template: **Status** · **Context** · **Decision** · **Alternatives considered** · **Consequences** · **Tests**.
