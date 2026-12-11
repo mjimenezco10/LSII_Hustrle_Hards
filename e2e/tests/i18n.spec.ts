@@ -29,11 +29,11 @@ test.describe('Internationalization', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible();
 
     await page.goto('/login');
-    await page.getByLabel('Nombre de usuario').fill('nobody_e2e');
+    await page.getByLabel('Nombre de usuario o correo electrónico').fill('nobody_e2e');
     await page.getByLabel('Contraseña', { exact: true }).fill('wrong-password');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
-    await expect(page.getByRole('alert')).toHaveText('Usuario o contraseña incorrectos');
+    await expect(page.getByRole('alert')).toHaveText('Usuario, correo electrónico o contraseña incorrectos');
   });
 
   test.describe('with a browser in Spanish', () => {

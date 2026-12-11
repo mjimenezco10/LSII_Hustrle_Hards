@@ -228,6 +228,22 @@ class AuthControllerTest {
                 """.formatted(credential);
     }
 
+    // Its random password is unknown: the answer does not reveal that the account exists or that it uses Google
+    @Test
+    void aGoogleAccountWithoutPasswordCannotLogInWithItsEmail() throws Exception {
+        when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-carol", "carol@gmail.com", "Carol"));
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(googleBody("google-token")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("carol@gmail.com", "password123")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Invalid username, email or password"));
+    }
+
     @Test
     void googleLoginCreatesAccountAndReturnsUsableToken() throws Exception {
         when(googleTokenVerifier.verify("google-token")).thenReturn(new GoogleAccount("g-carol", "carol@gmail.com", "Carol"));

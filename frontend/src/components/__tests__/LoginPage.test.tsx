@@ -79,17 +79,6 @@ describe('LoginPage', () => {
     expect(auth.login).toHaveBeenCalledWith('Alice@Mail.com', 'password123');
   });
 
-  it.each([
-    ['es', 'Nombre de usuario o correo electrónico'],
-    ['ca', "Nom d'usuari o correu electrònic"],
-  ])('labels the login field in %s', (language, label) => {
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-    renderLoginPage({}, true);
-
-    expect(screen.getByLabelText(label)).toBeInTheDocument();
-    localStorage.clear();
-  });
-
   it('shows the error returned by the backend on wrong credentials', async () => {
     const { onSuccess } = renderLoginPage({
       login: jest.fn().mockRejectedValue({ response: { data: { message: 'Invalid username, email or password' } } }),
@@ -301,6 +290,16 @@ describe('LoginPage', () => {
 
   describe('in another language', () => {
     afterEach(() => localStorage.clear());
+
+    it.each([
+      ['es', 'Nombre de usuario o correo electrónico'],
+      ['ca', "Nom d'usuari o correu electrònic"],
+    ])('labels the login field in %s', (language, label) => {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      renderLoginPage({}, true);
+
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    });
 
     it('shows the form and its validation errors in Spanish', () => {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, 'es');
