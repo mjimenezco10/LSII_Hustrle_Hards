@@ -71,7 +71,6 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       # Trailing slash required: MvcConfig maps /media/** to file:${pro_tube.store.dir}
       ENV_PROTUBE_STORE_DIR: /data/videos/
       # Import the videos of the store into PostgreSQL on startup (already imported ones are skipped)

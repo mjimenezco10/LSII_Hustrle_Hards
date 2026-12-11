@@ -60,6 +60,9 @@ Before opening a PR, run what CI runs (`.github/workflows/main.yml`): frontend `
 * Media files (videos, thumbnails, avatars) go through `storage/MediaStorage`: `LocalMediaStorage` (the store folder,
   served under `/media/**` by `MvcConfig`) or `S3MediaStorage` (`ENV_PROTUBE_STORAGE=s3`, `/media/**` redirects to the
   bucket). Services never write files directly; read the store path through `pro_tube.store.dir`, never hardcode it.
+* Database schema: only changed by the Flyway migrations of `backend/src/main/resources/db/migration`; Hibernate just
+  validates it (`ddl-auto=validate`). An entity change that changes the schema adds a new `V<n>__description.sql` in the
+  same PR; never edit a merged one (see DEVELOPMENT.md "Database migrations").
 * Cache: `CacheConfig` + `@Cacheable`/`@CacheEvict` on the services (cache `VideoService.VIDEO_PAGES_CACHE`). A service
   that changes what a cached page shows must evict it.
 * Frontend calls the API through `src/utils/Env.ts` (`API_BASE_URL`, `MEDIA_BASE_URL`), never with hardcoded URLs.

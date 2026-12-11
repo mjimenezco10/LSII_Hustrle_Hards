@@ -21,7 +21,7 @@ import java.time.Instant;
  * user from subscribing twice to the same channel.
  */
 @Entity
-// Not "subscriptions": the first version used that table with another shape, and ddl-auto=update cannot change it
+// Not "subscriptions": the first version used that table with another shape, before the schema had migrations
 @Table(name = "channel_subscriptions", uniqueConstraints = @UniqueConstraint(columnNames = {"subscriber_id", "channel"}))
 public class Subscription {
 
