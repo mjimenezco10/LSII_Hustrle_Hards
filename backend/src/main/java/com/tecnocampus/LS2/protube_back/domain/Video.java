@@ -76,7 +76,7 @@ public class Video {
     @Enumerated(EnumType.STRING)
     private VideoCategory category;
 
-    // The default lets ddl-auto add the column to a table that already has videos
+    // Same default as the column in the database (V1__initial_schema.sql)
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean ageRestricted;
 

@@ -184,6 +184,40 @@ sudo docker save protube-frontend:1.0.1 | sudo k3s ctr images import -
 
 Before applying a manifest with new image tags, change the backend and frontend `image` values to those tags. Do not delete the PostgreSQL PVC or the host video directory during an application update.
 
+### First update to a version with Flyway
+
+The versions with the folder `backend/src/main/resources/db/migration` change the schema with Flyway migrations instead of Hibernate
+([ADR 0006](./adr/0006-flyway-migrations.md)). The database of the Pi was created before that: on the first start Flyway
+marks it as being at V1 and runs V2, which adds `users.token_version` if it is missing. No data is deleted. In addition
+to the steps above:
+
+1. Back up the database first and check that the file is not empty:
+   ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube protube > protube-before-flyway.sql
+   ```
+2. Remove the old override from the ConfigMap; with it Hibernate would keep changing the schema on its own. Remove the
+   same line from your copy of `configmap.yaml`:
+   ```bash
+   sudo k3s kubectl -n protube patch configmap protube-config --type=json \
+     -p '[{"op":"remove","path":"/data/SPRING_JPA_HIBERNATE_DDL_AUTO"}]'
+   ```
+3. Check that the only column missing in the tables of the Pi, compared with `V1__initial_schema.sql`, is
+   `users.token_version`, the one V2 adds. This only reads:
+   ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube --schema-only protube
+   ```
+4. Apply the manifest with the new image tags, wait for the new pod and check the migration:
+   ```bash
+   sudo k3s kubectl -n protube rollout status deployment/backend --timeout=10m
+   sudo k3s kubectl -n protube logs deployment/backend | grep -i -E "flyway|migrat|baselin|Schema-validation"
+   sudo k3s kubectl -n protube exec deployment/postgres -- psql -U protube -d protube \
+     -c "select version, type, success from flyway_schema_history"
+   ```
+   Expected: version 1 with type `BASELINE` and version 2 with type `SQL`, both successful.
+
+If the backend does not start, the data is still there: save the log of the failing pod first, and then go back to the
+previous image, which ignores the `flyway_schema_history` table and the new column.
+
 ## Limitations and operational notes
 
 - This is a single-node cluster; the Raspberry Pi is a single point of failure.
