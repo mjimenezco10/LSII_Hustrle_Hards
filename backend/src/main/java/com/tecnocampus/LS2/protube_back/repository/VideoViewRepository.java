@@ -31,4 +31,9 @@ public interface VideoViewRepository extends JpaRepository<VideoView, Long> {
     @Modifying(flushAutomatically = true)
     @Query("UPDATE VideoView vw SET vw.viewer = null WHERE vw.viewer = :user")
     int anonymizeViewsOf(@Param("user") User user);
+
+    // Deleting a video
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM VideoView vw WHERE vw.video.id = :videoId")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }

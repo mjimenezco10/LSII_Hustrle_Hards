@@ -350,7 +350,7 @@ own, uploads are written to that folder; `.gitignore` keeps them out of git.
 With `ENV_PROTUBE_STORAGE=s3` (the default in `compose.yaml`) videos, thumbnails and avatars live in an S3 bucket
 instead of the store folder (`storage/` package, `StorageConfig`):
 
-* Uploads (US-06, avatars of US-03) are written to the bucket and deleted from it with the account.
+* Uploads (US-06, avatars of US-03) are written to the bucket and deleted from it with the video or the account.
 * On startup (`ENV_PROTUBE_LOAD_INITIAL_DATA=true`) the videos of the store folder are copied to the bucket if they
   are not there yet, so a new bucket gets the videoGrabber videos.
 * The API keeps returning `/media/<file>` URLs; the backend answers them with a redirect to
@@ -387,9 +387,9 @@ search results, are kept in Redis (`CacheConfig`, cache `videoPages` in `VideoSe
   shares the key of the list. The value is the JSON of the page, so it can be read with `redis-cli`
   (`docker compose exec redis redis-cli keys 'protube:*'`).
 * Every change to the videos shown in a page removes all the cached pages, after its transaction is committed:
-  uploading (US-06), editing (US-07), renaming the uploader and deleting the account. They are also removed on startup,
-  because Redis keeps them while the backend restarts. Views, ratings and comments do not appear in the list, so they
-  do not touch the cache.
+  uploading (US-06), editing (US-07) and deleting a video, renaming the uploader and deleting the account. They are
+  also removed on startup, because Redis keeps them while the backend restarts. Views, ratings and comments do not
+  appear in the list, so they do not touch the cache.
 * Pages expire after `ENV_PROTUBE_CACHE_TTL_MINUTES` (10) anyway, and the `redis` service holds at most 64 MB
   (least recently used pages go first, nothing is written to disk).
 * The cache is optional: if Redis is down, the error is logged and the request reads PostgreSQL as without cache.

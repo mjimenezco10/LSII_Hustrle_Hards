@@ -33,4 +33,9 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
     @Modifying
     @Query("DELETE FROM CommentLike l WHERE l.comment.id IN :commentIds")
     int deleteByCommentIdIn(@Param("commentIds") Collection<Long> commentIds);
+
+    // Deleting a video: the likes of its comments
+    @Modifying(flushAutomatically = true)
+    @Query("DELETE FROM CommentLike l WHERE l.comment IN (SELECT c FROM Comment c WHERE c.video.id = :videoId)")
+    int deleteAllOfVideo(@Param("videoId") Long videoId);
 }

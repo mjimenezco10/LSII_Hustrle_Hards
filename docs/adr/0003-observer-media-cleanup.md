@@ -50,8 +50,8 @@ Apply the **Observer** pattern with Spring application events:
   become `@Async` later. Failed deletions are only logged (`MediaStorage.deleteQuietly`): an orphan file wastes space
   but never breaks the app.
 * Every service that writes or removes media files publishes the event: `ProfileService` (avatar),
-  `AccountDeletionService` (files of the account) and `VideoUploadService` (uploaded video and thumbnail). No service
-  deletes files directly.
+  `AccountDeletionService` (files of the account), `VideoUploadService` (uploaded video and thumbnail) and
+  `VideoDeletionService` (files of a deleted video). No service deletes files directly.
 * A publisher of new files sends the event **before** writing them, so a failure while writing the second file also
   deletes the first one. Deleting a key that was never written is harmless (`deleteQuietly`).
 * The cleanup depends on the rollback, so the publishing method must be `@Transactional` and fail with unchecked
@@ -63,4 +63,5 @@ Apply the **Observer** pattern with Spring application events:
 `ProfileServiceTest`, `AccountDeletionServiceTest` and `VideoUploadServiceTest` (the events each change publishes,
 and the files deleted when the listener is told the change committed or rolled back), and `VideoUploadCleanupTest`
 (an upload in real transactions: files kept on commit, deleted when the database fails, when the thumbnail cannot be
-written and when the commit fails after the video was saved).
+written and when the commit fails after the video was saved). `VideoDeletionControllerTest` checks that the files of a
+deleted video are still there before the commit and after a rollback.
