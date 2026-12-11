@@ -67,8 +67,9 @@ Before opening a PR, run what CI runs (`.github/workflows/main.yml`): frontend `
   that changes what a cached page shows must evict it.
 * Frontend calls the API through `src/utils/Env.ts` (`API_BASE_URL`, `MEDIA_BASE_URL`), never with hardcoded URLs.
 * Design patterns and other architecture decisions are recorded as ADRs in [docs/adr/](./docs/adr/README.md):
-  Strategy (`MediaStorage`), static factories (`*Response.from`), Observer (`MediaCleanupEvent`). A new pattern or
-  a change to one of them gets a new ADR in the same PR.
+  Strategy (`MediaStorage`), static factories (`*Response.from`), Observer (`MediaCleanupEvent`), Chain of
+  Responsibility (`JwtAuthenticationFilter`), Proxy (Spring Cache, `@Cacheable`). A new pattern or a change to one of
+  them gets a new ADR in the same PR.
 * Files that become unused in a transaction are not deleted directly: publish a `MediaCleanupEvent` and
   `MediaCleanupListener` deletes them after the commit (or the new ones after a rollback).
 

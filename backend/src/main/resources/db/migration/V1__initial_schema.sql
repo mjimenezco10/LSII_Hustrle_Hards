@@ -1,4 +1,4 @@
--- Schema of ProTube when Flyway replaced ddl-auto=update (NFR-01, docs/adr/0004). Taken from a pg_dump of a database
+-- Schema of ProTube when Flyway replaced ddl-auto=update (NFR-01, docs/adr/0006). Taken from a pg_dump of a database
 -- created by Hibernate, not written by hand. The names of the constraints are the ones Hibernate generated: the
 -- databases that existed before Flyway (baselined at this version, so this file is never run on them) have the same
 -- names, and a later migration that changes a constraint works on both.

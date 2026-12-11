@@ -186,8 +186,8 @@ Before applying a manifest with new image tags, change the backend and frontend 
 
 ### First update to a version with Flyway
 
-The versions after commit `98b0a7b` change the schema with Flyway migrations instead of Hibernate
-([ADR 0004](./adr/0004-flyway-migrations.md)). The database of the Pi was created before that: on the first start Flyway
+The versions with the folder `backend/src/main/resources/db/migration` change the schema with Flyway migrations instead of Hibernate
+([ADR 0006](./adr/0006-flyway-migrations.md)). The database of the Pi was created before that: on the first start Flyway
 marks it as being at V1 and runs V2, which adds `users.token_version` if it is missing. No data is deleted. In addition
 to the steps above:
 

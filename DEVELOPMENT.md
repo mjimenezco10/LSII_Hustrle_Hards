@@ -411,7 +411,7 @@ run it locally:
 
 ### Database migrations
 
-The schema belongs to [Flyway](https://documentation.red-gate.com/flyway) ([ADR 0004](./docs/adr/0004-flyway-migrations.md)):
+The schema belongs to [Flyway](https://documentation.red-gate.com/flyway) ([ADR 0006](./docs/adr/0006-flyway-migrations.md)):
 on startup, before Hibernate, it runs the files of `backend/src/main/resources/db/migration` that the database does not
 have yet and records them in the table `flyway_schema_history`. Hibernate only checks the result
 (`ddl-auto=validate`, in every profile): the backend does not start if a table or a column of an entity is missing.
@@ -459,7 +459,7 @@ To see what a database has: `select version, description, type, success from fly
 
 * **`Schema-validation: missing column ...` (or `missing table`)**: an entity changed without its migration, see
   [Database migrations](#database-migrations). In an old database, it was created by a version older than V1: start it
-  once with commit `98b0a7b`, the last one with `ddl-auto=update`, and then with the current version.
+  once with commit `4bb2b80`, which still uses `ddl-auto=update`, and then with the current version.
 * **`Could not resolve placeholder 'ENV_PROTUBE_STORE_DIR'`** (or `ENV_PROTUBE_DB_USER`, ...): the variable isn't
   set in the environment of the process running the app. IDEs usually need a restart to pick up new OS-level
   variables.

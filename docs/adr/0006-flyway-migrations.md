@@ -1,4 +1,4 @@
-# ADR 0004 — Flyway migrations instead of ddl-auto=update
+# ADR 0006 — Flyway migrations instead of ddl-auto=update
 
 **Status:** Accepted
 
