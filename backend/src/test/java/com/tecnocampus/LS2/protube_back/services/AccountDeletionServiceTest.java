@@ -111,6 +111,7 @@ class AccountDeletionServiceTest {
         order.verify(commentLikeRepository).deleteByCommentIdIn(List.of(7L, 8L));
         order.verify(commentRepository).deleteRepliesByIdIn(List.of(7L, 8L));
         order.verify(commentRepository).deleteByIdIn(List.of(7L, 8L));
+        order.verify(commentRepository).deleteEmptyThreads();
         order.verify(videoViewRepository).deleteViewsOfVideosOf(alice);
         order.verify(videoRepository).deleteAll(List.of(video));
         order.verify(userRepository).delete(alice);

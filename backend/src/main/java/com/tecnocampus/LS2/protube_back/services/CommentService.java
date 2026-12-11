@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class CommentService {
@@ -53,16 +54,19 @@ public class CommentService {
      * a reply to a reply is attached to the top-level comment of the conversation.
      *
      * @throws VideoNotFoundException      if the video does not exist
-     * @throws CommentNotFoundException    if the comment does not exist or belongs to another video
+     * @throws CommentNotFoundException    if the comment does not exist, belongs to another video or was deleted
      * @throws InvalidCredentialsException if the user of the token no longer exists
      */
     @Transactional
     public CommentResponse addReply(Long videoId, Long commentId, String username, String text) {
         Video video = findVideo(videoId);
-        Comment comment = findComment(videoId, commentId);
+        Comment comment = lockComment(videoId, commentId);
         User author = findUser(username);
 
         Comment parent = comment.getParent() != null ? comment.getParent() : comment;
+        if (parent.isDeleted()) {
+            throw new CommentNotFoundException(commentId);
+        }
         Comment reply = new Comment(author, text.trim(), Instant.now());
         // A reply also belongs to the video, so it is saved and deleted with it like any other comment
         video.addComment(reply);
@@ -80,7 +84,7 @@ public class CommentService {
     @Transactional
     public CommentLikeResponse likeComment(Long videoId, Long commentId, String username) {
         findVideo(videoId);
-        Comment comment = findComment(videoId, commentId);
+        Comment comment = lockComment(videoId, commentId);
         User user = findUser(username);
 
         if (!commentLikeRepository.existsByCommentIdAndUserId(commentId, user.getId())) {
@@ -110,12 +114,83 @@ public class CommentService {
         return new CommentLikeResponse(commentRepository.findLikeCount(commentId), false);
     }
 
+    /**
+     * Changes the text of a comment or reply written by {@code username} and marks it as edited. Saving the same text
+     * changes nothing.
+     *
+     * @throws VideoNotFoundException       if the video does not exist
+     * @throws CommentNotFoundException     if the comment does not exist, belongs to another video or was deleted
+     * @throws CommentAccessDeniedException if {@code username} did not write it
+     */
+    @Transactional
+    public CommentResponse editComment(Long videoId, Long commentId, String username, String text) {
+        findVideo(videoId);
+        Comment comment = lockComment(videoId, commentId);
+        checkAuthor(comment, username);
+
+        String newText = text.trim();
+        if (!newText.equals(comment.getText())) {
+            comment.edit(newText, Instant.now());
+        }
+        return CommentResponse.from(comment, commentLikeRepository.findLikedCommentIds(videoId, username));
+    }
+
+    /**
+     * Deletes a comment or reply written by {@code username}, with its likes. A comment with replies stays as
+     * "[deleted]", without its text nor its author, so the replies of other users are not lost; it goes with its last
+     * reply.
+     *
+     * @throws VideoNotFoundException       if the video does not exist
+     * @throws CommentNotFoundException     if the comment does not exist, belongs to another video or was deleted
+     * @throws CommentAccessDeniedException if {@code username} did not write it
+     */
+    @Transactional
+    public void deleteComment(Long videoId, Long commentId, String username) {
+        findVideo(videoId);
+        Comment comment = lockComment(videoId, commentId);
+        checkAuthor(comment, username);
+
+        commentLikeRepository.deleteByCommentIdIn(List.of(commentId));
+        if (commentRepository.existsByParentId(commentId)) {
+            comment.markDeleted(Instant.now());
+            return;
+        }
+        commentRepository.deleteByIdIn(List.of(commentId));
+        Comment parent = comment.getParent();
+        if (parent != null && parent.isDeleted() && !commentRepository.existsByParentId(parent.getId())) {
+            commentRepository.deleteByIdIn(List.of(parent.getId()));
+        }
+    }
+
+    // Comments imported from the store have no account, so nobody is their author, even with the same name
+    private static void checkAuthor(Comment comment, String username) {
+        if (comment.getUser() == null || !comment.getUser().getUsername().equals(username)) {
+            throw new CommentAccessDeniedException(comment.getId());
+        }
+    }
+
+    /**
+     * Reads a comment that is going to change, once no other request is changing its conversation. The top-level
+     * comment is always locked first, so two requests never wait for each other.
+     */
+    private Comment lockComment(Long videoId, Long commentId) {
+        Long threadId = commentRepository.findThreadId(commentId, videoId)
+                .orElseThrow(() -> new CommentNotFoundException(commentId));
+        commentRepository.lockById(threadId);
+        if (!threadId.equals(commentId)) {
+            commentRepository.lockById(commentId);
+        }
+        // Read after the lock, to see what the other requests changed
+        return findComment(videoId, commentId);
+    }
+
     private Video findVideo(Long videoId) {
         return videoRepository.findById(videoId).orElseThrow(() -> new VideoNotFoundException(videoId));
     }
 
     private Comment findComment(Long videoId, Long commentId) {
         return commentRepository.findByIdAndVideoId(commentId, videoId)
+                .filter(comment -> !comment.isDeleted())
                 .orElseThrow(() -> new CommentNotFoundException(commentId));
     }
 

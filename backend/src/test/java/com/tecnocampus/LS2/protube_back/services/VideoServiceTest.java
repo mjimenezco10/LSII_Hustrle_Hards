@@ -89,8 +89,8 @@ class VideoServiceTest {
         assertEquals(List.of(), response.tags());
         assertNull(response.category());
         assertFalse(response.ageRestricted());
-        assertEquals(List.of(new CommentResponse(null, "bob", "Nice", 2, Instant.ofEpochSecond(1700000001), false,
-                List.of())), response.comments());
+        assertEquals(List.of(new CommentResponse(null, "bob", null, "Nice", 2,
+                Instant.ofEpochSecond(1700000001), false, false, false, List.of())), response.comments());
         // An anonymous visitor likes nothing, so the likes are not even read
         verify(commentLikeRepository, never()).findLikedCommentIds(anyLong(), anyString());
     }

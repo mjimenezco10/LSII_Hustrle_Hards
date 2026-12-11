@@ -82,6 +82,8 @@ public class AccountDeletionService {
             commentLikeRepository.deleteByCommentIdIn(commentIds);
             commentRepository.deleteRepliesByIdIn(commentIds);
             commentRepository.deleteByIdIn(commentIds);
+            // Its replies may have been the last ones of a "[deleted]" comment
+            commentRepository.deleteEmptyThreads();
         }
         ratingRepository.deleteAllOfUser(user);
         favouriteRepository.deleteAllOfUser(user);

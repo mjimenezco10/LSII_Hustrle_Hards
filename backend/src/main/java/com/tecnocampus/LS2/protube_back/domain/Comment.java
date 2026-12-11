@@ -51,6 +51,12 @@ public class Comment {
 
     private Instant publishedAt;
 
+    // Last time its author changed the text; null if never
+    private Instant editedAt;
+
+    // Set when a comment with replies is deleted: it stays, empty, to hold them
+    private Instant deletedAt;
+
     // US-10: the top-level comment this one replies to; null for a top-level comment
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
@@ -111,6 +117,32 @@ public class Comment {
 
     public Instant getPublishedAt() {
         return publishedAt;
+    }
+
+    public boolean isEdited() {
+        return editedAt != null;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void edit(String newText, Instant at) {
+        this.text = newText;
+        this.editedAt = at;
+    }
+
+    /**
+     * Empties a deleted comment that stays because it has replies: nothing of what was written, nor who wrote it, is
+     * kept. The caller deletes its likes.
+     */
+    public void markDeleted(Instant at) {
+        this.deletedAt = at;
+        this.text = "";
+        this.author = "";
+        this.user = null;
+        this.likeCount = 0;
+        this.editedAt = null;
     }
 
     public Comment getParent() {

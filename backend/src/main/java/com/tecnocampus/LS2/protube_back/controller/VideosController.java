@@ -228,6 +228,44 @@ public class VideosController {
     }
 
     /**
+     * Edits a comment or reply written by the logged-in user. Answers 200 with the comment, 400 for a blank or too
+     * long text, 401 without a valid token, 403 if someone else wrote it and 404 if the video or the comment does not
+     * exist.
+     */
+    @Operation(summary = "Edit a comment",
+            description = "Changes the text of a comment or reply of the logged-in user, which is shown as edited.")
+    @ApiResponse(responseCode = "200", description = "The edited comment")
+    @ApiResponse(responseCode = "400", description = "Blank or too long text")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "Someone else wrote the comment")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
+    @PutMapping("/{videoId}/comments/{commentId}")
+    public ResponseEntity<CommentResponse> editComment(@PathVariable Long videoId, @PathVariable Long commentId,
+                                                       @Valid @RequestBody CreateCommentRequest request,
+                                                       Authentication authentication) {
+        return ResponseEntity.ok(commentService.editComment(videoId, commentId, authentication.getName(),
+                request.text()));
+    }
+
+    /**
+     * Deletes a comment or reply written by the logged-in user. Answers 204, 401 without a valid token, 403 if someone
+     * else wrote it and 404 if the video or the comment does not exist.
+     */
+    @Operation(summary = "Delete a comment",
+            description = "Deletes a comment or reply of the logged-in user. A comment with replies stays in the "
+                    + "video with `deleted` set, without its text nor its author, until its last reply is deleted.")
+    @ApiResponse(responseCode = "204", description = "Comment deleted")
+    @ApiResponse(responseCode = "401", description = "Missing or expired token")
+    @ApiResponse(responseCode = "403", description = "Someone else wrote the comment")
+    @ApiResponse(responseCode = "404", description = "The video or the comment does not exist")
+    @DeleteMapping("/{videoId}/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(@PathVariable Long videoId, @PathVariable Long commentId,
+                                              Authentication authentication) {
+        commentService.deleteComment(videoId, commentId, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * US-10: the logged-in user likes a comment (idempotent). Answers 200 with the new count, 401 without a valid
      * token and 404 if the video or the comment does not exist.
      */

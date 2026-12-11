@@ -114,6 +114,7 @@ the README.
 | Improvement | Jira | Degree | Detail | Evidence |
 |---|---|---|---|---|
 | Authentication with OAuth (Google) | [HH-70] | ✅ | "Sign in with Google" next to the username/password login. The backend verifies the Google ID token (signature, audience, expiry) and creates or links the account by email. Sessions use a short access token plus a refresh token. The client id is configured only in the backend and read by the frontend at runtime. | `GoogleTokenVerifier`, `AuthService`, [docs/GOOGLE_LOGIN.md](./docs/GOOGLE_LOGIN.md), E2E `auth.spec.ts` |
+| Edit and delete comments | — | ✅ | The author edits a comment in its place (shown as edited) or deletes it. A deleted comment with replies stays as "[deleted]", without its text nor its author, until its last reply is gone. | `CommentService`, E2E `comments.spec.ts` |
 | Rating videos | [HH-71] | ✅ | 1 to 5 stars per user and video; the average and the number of ratings are public, and a user can change their rating. | `RatingService`, `StarRating*`, E2E `ratings.spec.ts` |
 | Dark mode | [HH-72] | ✅ | Light, dark and system themes, remembered between visits. Every page passes the accessibility checks in both themes. | `ThemeProvider`, E2E `theme.spec.ts`, `accessibility.spec.ts` |
 | Internationalization (i18n) | [HH-73] | ✅ | English, Spanish and Catalan, detected from the browser and selectable in Settings. Backend error messages are translated too (`Accept-Language`). | `frontend/src/i18n/`, `messages_*.properties`, E2E `i18n.spec.ts` |

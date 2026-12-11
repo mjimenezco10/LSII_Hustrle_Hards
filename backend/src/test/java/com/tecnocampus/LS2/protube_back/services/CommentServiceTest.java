@@ -10,6 +10,8 @@ import com.tecnocampus.LS2.protube_back.repository.CommentLikeRepository;
 import com.tecnocampus.LS2.protube_back.repository.CommentRepository;
 import com.tecnocampus.LS2.protube_back.repository.UserRepository;
 import com.tecnocampus.LS2.protube_back.repository.VideoRepository;
+import org.mockito.InOrder;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -17,9 +19,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Set;
+import java.util.List;
 import java.time.Instant;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -47,6 +55,13 @@ class CommentServiceTest {
 
     @InjectMocks
     CommentService commentService;
+
+    // Every comment is a top-level one unless a test says otherwise
+    @BeforeEach
+    void everyCommentIsTopLevel() {
+        lenient().when(commentRepository.findThreadId(anyLong(), anyLong()))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
+    }
 
     private static Video video() {
         return new Video("abc", "Uptown Funk", null, "Mark Ronson", 79, null, null,
@@ -271,5 +286,106 @@ class CommentServiceTest {
         assertThrows(InvalidCredentialsException.class, () -> commentService.likeComment(5L, 3L, "ghost"));
         assertThrows(InvalidCredentialsException.class, () -> commentService.unlikeComment(5L, 3L, "ghost"));
         verify(commentLikeRepository, never()).save(any());
+    }
+
+    // ===== Edit and delete =====
+
+    private final User bob = new User("bob", "bob@example.com", "hash");
+
+    /** Comment 3 of video 5, written by Bob. */
+    private Comment givenACommentOfBob() {
+        Comment comment = new Comment(bob, "Nice", Instant.parse("2020-01-01T00:00:00Z"));
+        when(videoRepository.findById(5L)).thenReturn(Optional.of(video()));
+        when(commentRepository.findByIdAndVideoId(3L, 5L)).thenReturn(Optional.of(comment));
+        return comment;
+    }
+
+    @Test
+    void theAuthorEditsTheTrimmedTextOfTheComment() {
+        Comment comment = givenACommentOfBob();
+        when(commentLikeRepository.findLikedCommentIds(5L, "bob")).thenReturn(Set.of());
+
+        CommentResponse response = commentService.editComment(5L, 3L, "bob", "  Very nice ");
+
+        assertEquals("Very nice", comment.getText());
+        assertEquals("Very nice", response.text());
+        assertEquals("bob", response.username());
+        assertTrue(response.edited());
+        assertFalse(response.deleted());
+        assertEquals(Instant.parse("2020-01-01T00:00:00Z"), response.publishedAt());
+        // Locked before it is read, so a like given meanwhile is not lost
+        InOrder order = inOrder(commentRepository);
+        order.verify(commentRepository).lockById(3L);
+        order.verify(commentRepository).findByIdAndVideoId(3L, 5L);
+    }
+
+    @Test
+    void savingTheSameTextDoesNotMarkItAsEdited() {
+        givenACommentOfBob();
+        when(commentLikeRepository.findLikedCommentIds(5L, "bob")).thenReturn(Set.of());
+
+        assertFalse(commentService.editComment(5L, 3L, "bob", " Nice ").edited());
+    }
+
+    @Test
+    void onlyTheAuthorEditsOrDeletesAComment() {
+        Comment comment = givenACommentOfBob();
+
+        CommentAccessDeniedException e = assertThrows(CommentAccessDeniedException.class,
+                () -> commentService.editComment(5L, 3L, "alice", "Hacked"));
+        assertThrows(CommentAccessDeniedException.class, () -> commentService.deleteComment(5L, 3L, "alice"));
+
+        assertTrue(e.getMessage().startsWith("You can only edit or delete your own comments"));
+        assertEquals("Nice", comment.getText());
+        verify(commentRepository, never()).deleteByIdIn(any());
+        verify(commentLikeRepository, never()).deleteByCommentIdIn(any());
+    }
+
+    @Test
+    void nobodyIsTheAuthorOfAnImportedCommentEvenWithTheSameName() {
+        when(videoRepository.findById(5L)).thenReturn(Optional.of(video()));
+        when(commentRepository.findByIdAndVideoId(3L, 5L)).thenReturn(Optional.of(comment()));
+
+        assertThrows(CommentAccessDeniedException.class, () -> commentService.deleteComment(5L, 3L, "bob"));
+    }
+
+    @Test
+    void aCommentWithoutRepliesIsReallyDeleted() {
+        Comment comment = givenACommentOfBob();
+        when(commentRepository.existsByParentId(3L)).thenReturn(false);
+
+        commentService.deleteComment(5L, 3L, "bob");
+
+        verify(commentLikeRepository).deleteByCommentIdIn(List.of(3L));
+        verify(commentRepository).deleteByIdIn(List.of(3L));
+        assertFalse(comment.isDeleted());
+    }
+
+    @Test
+    void aCommentWithRepliesStaysEmpty() {
+        Comment comment = givenACommentOfBob();
+        when(commentRepository.existsByParentId(3L)).thenReturn(true);
+
+        commentService.deleteComment(5L, 3L, "bob");
+
+        verify(commentLikeRepository).deleteByCommentIdIn(List.of(3L));
+        verify(commentRepository, never()).deleteByIdIn(any());
+        assertTrue(comment.isDeleted());
+        assertEquals("", comment.getText());
+        assertEquals("", comment.getAuthor());
+        assertNull(comment.getUser());
+        assertEquals(0, comment.getLikeCount());
+    }
+
+    @Test
+    void aDeletedCommentIsNotFound() {
+        Comment comment = givenACommentOfBob();
+        comment.markDeleted(Instant.now());
+
+        assertThrows(CommentNotFoundException.class, () -> commentService.editComment(5L, 3L, "bob", "Again"));
+        assertThrows(CommentNotFoundException.class, () -> commentService.deleteComment(5L, 3L, "bob"));
+        assertThrows(CommentNotFoundException.class, () -> commentService.addReply(5L, 3L, "bob", "Hi"));
+        assertThrows(CommentNotFoundException.class, () -> commentService.likeComment(5L, 3L, "bob"));
+        assertThrows(CommentNotFoundException.class, () -> commentService.unlikeComment(5L, 3L, "bob"));
     }
 }
