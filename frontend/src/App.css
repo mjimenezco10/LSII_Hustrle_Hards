@@ -709,6 +709,14 @@
   font-weight: 700;
 }
 
+/* Confirmation dialog: same box as the share one */
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .share-header .pt-icon-btn {
   font-size: 1.5rem;
 }
