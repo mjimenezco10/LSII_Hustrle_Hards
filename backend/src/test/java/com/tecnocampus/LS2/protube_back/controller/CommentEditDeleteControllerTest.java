@@ -217,6 +217,7 @@ class CommentEditDeleteControllerTest {
         as("alice", put(path(commentId)).content(text("Back"))).andExpect(status().isNotFound());
         as("alice", delete(path(commentId))).andExpect(status().isNotFound());
         as("bob", put(path(commentId) + "/like")).andExpect(status().isNotFound());
+        as("bob", delete(path(commentId) + "/like")).andExpect(status().isNotFound());
         as("bob", post(path(commentId) + "/replies").content(text("Hi"))).andExpect(status().isNotFound());
         // A reply to its reply would also be attached to the deleted comment
         as("bob", post(path(reply) + "/replies").content(text("Hi"))).andExpect(status().isNotFound());
@@ -233,6 +234,15 @@ class CommentEditDeleteControllerTest {
                 .andExpect(jsonPath("$.comments[0].replies", hasSize(1)));
 
         as("bob", delete(path(second))).andExpect(status().isNoContent());
+        readVideo().andExpect(jsonPath("$.comments", hasSize(1)))
+                .andExpect(jsonPath("$.comments[0].text").value("Imported"));
+    }
+
+    @Test
+    void aDeletedCommentLeftWithoutRepliesIsNotShown() throws Exception {
+        jdbc.update("UPDATE comments SET deleted_at = now(), text = '', author = '', user_id = NULL WHERE id = ?",
+                commentId);
+
         readVideo().andExpect(jsonPath("$.comments", hasSize(1)))
                 .andExpect(jsonPath("$.comments[0].text").value("Imported"));
     }

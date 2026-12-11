@@ -10,30 +10,31 @@ import com.tecnocampus.LS2.protube_back.repository.CommentLikeRepository;
 import com.tecnocampus.LS2.protube_back.repository.CommentRepository;
 import com.tecnocampus.LS2.protube_back.repository.UserRepository;
 import com.tecnocampus.LS2.protube_back.repository.VideoRepository;
-import org.mockito.InOrder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Set;
-import java.util.List;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -375,6 +376,59 @@ class CommentServiceTest {
         assertEquals("", comment.getAuthor());
         assertNull(comment.getUser());
         assertEquals(0, comment.getLikeCount());
+    }
+
+    /** Reply 4 of Bob to a comment 3 of video 5 that was deleted. */
+    private void givenAReplyOfBobToADeletedComment() {
+        Comment parent = mock(Comment.class);
+        lenient().when(parent.getId()).thenReturn(3L);
+        when(parent.isDeleted()).thenReturn(true);
+        Comment reply = mock(Comment.class);
+        when(reply.getUser()).thenReturn(bob);
+        when(reply.getParent()).thenReturn(parent);
+        when(videoRepository.findById(5L)).thenReturn(Optional.of(video()));
+        when(commentRepository.findThreadId(4L, 5L)).thenReturn(Optional.of(3L));
+        when(commentRepository.findByIdAndVideoId(4L, 5L)).thenReturn(Optional.of(reply));
+    }
+
+    @Test
+    void aDeletedCommentGoesWithItsLastReply() {
+        givenAReplyOfBobToADeletedComment();
+        when(commentRepository.existsByParentId(anyLong())).thenReturn(false);
+
+        commentService.deleteComment(5L, 4L, "bob");
+
+        // The conversation is locked before its reply, so two requests never wait for each other
+        InOrder order = inOrder(commentRepository);
+        order.verify(commentRepository).lockById(3L);
+        order.verify(commentRepository).lockById(4L);
+        order.verify(commentRepository).findByIdAndVideoId(4L, 5L);
+        order.verify(commentRepository).deleteByIdIn(List.of(4L));
+        order.verify(commentRepository).deleteByIdIn(List.of(3L));
+    }
+
+    @Test
+    void aDeletedCommentStaysWhileItHasOtherReplies() {
+        givenAReplyOfBobToADeletedComment();
+        when(commentRepository.existsByParentId(4L)).thenReturn(false);
+        when(commentRepository.existsByParentId(3L)).thenReturn(true);
+
+        commentService.deleteComment(5L, 4L, "bob");
+
+        verify(commentRepository).deleteByIdIn(List.of(4L));
+        verify(commentRepository, never()).deleteByIdIn(List.of(3L));
+    }
+
+    @Test
+    void unlikingLocksTheCommentBeforeItsLikes() {
+        givenTheCommentAndAlice();
+
+        commentService.unlikeComment(5L, 3L, "alice");
+
+        // Same order as a deletion: otherwise both could wait for each other
+        InOrder order = inOrder(commentRepository, commentLikeRepository);
+        order.verify(commentRepository).lockById(3L);
+        order.verify(commentLikeRepository).deleteByCommentIdAndUserId(3L, alice.getId());
     }
 
     @Test

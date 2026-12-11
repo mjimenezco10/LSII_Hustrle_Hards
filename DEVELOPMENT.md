@@ -198,7 +198,7 @@ checks 90% of statements, branches, functions and lines.
 ### End-to-end (Playwright)
 
 The E2E suite in `e2e/` drives Chromium through the golden paths of the MVP and the improvements: authentication,
-upload and playback, search, comments with replies and likes, editing a video, analytics, favourites, ratings,
+upload and playback, search, comments (reply, like, edit, delete), editing a video, analytics, favourites, ratings,
 subscriptions and the theme. It needs Java 21, Maven and Node 22, and `npm ci` already run in `frontend/`.
 
 ```bash
@@ -419,7 +419,7 @@ have yet and records them in the table `flyway_schema_history`. Hibernate only c
 To change the schema:
 
 1. Change the entity.
-2. Add `V<next number>__<short_description>.sql` (two underscores) with the SQL, e.g. `V3__add_videos_language.sql`:
+2. Add `V<next number>__<short_description>.sql` (two underscores) with the SQL, e.g. `V<n>__add_videos_language.sql`:
    ```sql
    ALTER TABLE videos ADD COLUMN language varchar(10);
    ```

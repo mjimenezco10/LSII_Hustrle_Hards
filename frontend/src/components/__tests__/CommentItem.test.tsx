@@ -274,6 +274,7 @@ describe('CommentItem', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(screen.getByRole('textbox')).toHaveValue('My comment!');
+      expect(screen.getByRole('textbox')).toHaveFocus();
     });
 
     it('is deleted after confirming', async () => {
@@ -328,6 +329,7 @@ describe('CommentItem', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
       expect(screen.getByRole('button', { name: 'Yes, delete' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
       expect(onCommentDeleted).not.toHaveBeenCalled();
     });
 

@@ -37,6 +37,9 @@ public record VideoDetailResponse(Long id, String title, String description, Str
                 video.getComments().stream()
                         // Replies are shown inside their comment, not in the main list
                         .filter(comment -> comment.getParent() == null)
+                        // A deleted comment is only there for its replies. Its row may outlive them if the last two
+                        // are deleted at the same time, one of them with the account of its author
+                        .filter(comment -> !comment.isDeleted() || !comment.getReplies().isEmpty())
                         .map(comment -> CommentResponse.from(comment, likedCommentIds))
                         .toList());
     }

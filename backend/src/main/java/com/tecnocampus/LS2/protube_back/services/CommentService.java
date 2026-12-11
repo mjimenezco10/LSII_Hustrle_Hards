@@ -78,7 +78,7 @@ public class CommentService {
      * US-10: {@code username} likes a comment. Liking it again changes nothing.
      *
      * @throws VideoNotFoundException      if the video does not exist
-     * @throws CommentNotFoundException    if the comment does not exist or belongs to another video
+     * @throws CommentNotFoundException    if the comment does not exist, belongs to another video or was deleted
      * @throws InvalidCredentialsException if the user of the token no longer exists
      */
     @Transactional
@@ -98,13 +98,13 @@ public class CommentService {
      * US-10: {@code username} stops liking a comment. Unliking a comment that was not liked changes nothing.
      *
      * @throws VideoNotFoundException      if the video does not exist
-     * @throws CommentNotFoundException    if the comment does not exist or belongs to another video
+     * @throws CommentNotFoundException    if the comment does not exist, belongs to another video or was deleted
      * @throws InvalidCredentialsException if the user of the token no longer exists
      */
     @Transactional
     public CommentLikeResponse unlikeComment(Long videoId, Long commentId, String username) {
         findVideo(videoId);
-        findComment(videoId, commentId);
+        lockComment(videoId, commentId);
         User user = findUser(username);
 
         // Only a like that really existed lowers the count

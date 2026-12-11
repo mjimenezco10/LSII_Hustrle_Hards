@@ -21,7 +21,10 @@ const CommentDeleteConfirm = ({ videoId, comment, onDeleted, onCancel }: Props) 
   const [error, setError] = useState<string | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => cancelButton.current?.focus(), []);
+  // At the start and after an error: the button that had the focus was disabled while deleting
+  useEffect(() => {
+    if (!deleting) cancelButton.current?.focus();
+  }, [deleting]);
 
   const confirm = async () => {
     setDeleting(true);

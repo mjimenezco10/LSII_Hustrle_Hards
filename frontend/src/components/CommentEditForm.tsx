@@ -30,6 +30,11 @@ const CommentEditForm = ({ videoId, comment, onEdited, onCancel }: Props) => {
     textarea.current?.setSelectionRange(textarea.current.value.length, textarea.current.value.length);
   }, []);
 
+  // The button that had the focus was disabled while saving
+  useEffect(() => {
+    if (error) textarea.current?.focus();
+  }, [error]);
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSave) return;

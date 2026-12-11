@@ -300,8 +300,12 @@
   font-size: 0.875rem;
 }
 
-/* Focused by the code after deleting a comment, never with the keyboard */
-#comments-title:focus {
+/* Focused by the code after deleting a comment: the outline is only for the keyboard, and the navbar must not cover it */
+#comments-title {
+  scroll-margin-top: calc(var(--pt-navbar-height) + 1rem);
+}
+
+#comments-title:focus:not(:focus-visible) {
   outline: 0;
 }
 
