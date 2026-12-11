@@ -58,9 +58,9 @@ const NavBar = ({
     onAnalytics();
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
-    logout();
+    await logout();
     onHome();
   };
 

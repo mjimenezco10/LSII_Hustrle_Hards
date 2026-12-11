@@ -1,0 +1,15 @@
+{
+  "id": "sample-gradients",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Colour Gradients",
+  "user": "ProTube Samples",
+  "timestamp": 1734048000,
+  "meta": {
+    "description": "Four colours drifting into each other. Relaxing background loop. #ambient",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1734051600, "like_count": 1 }
+    ]
+  }
+}

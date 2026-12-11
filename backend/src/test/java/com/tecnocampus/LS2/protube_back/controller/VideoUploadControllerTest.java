@@ -3,6 +3,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 import com.tecnocampus.LS2.protube_back.controller.dto.ErrorResponse;
 import com.tecnocampus.LS2.protube_back.domain.User;
 import com.tecnocampus.LS2.protube_back.repository.UserRepository;
+import com.tecnocampus.LS2.protube_back.repository.VideoRepository;
 import com.tecnocampus.LS2.protube_back.services.JwtService;
 import com.tecnocampus.LS2.protube_back.services.VideoStorageException;
 import org.junit.jupiter.api.AfterAll;
@@ -26,8 +27,10 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
@@ -63,6 +66,9 @@ class VideoUploadControllerTest {
     UserRepository userRepository;
 
     @Autowired
+    VideoRepository videoRepository;
+
+    @Autowired
     JwtService jwtService;
 
     @Autowired
@@ -92,7 +98,7 @@ class VideoUploadControllerTest {
     @BeforeEach
     void setUp() {
         userRepository.save(new User("alice", "alice@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
     }
 
     private static MockMultipartFile metadata(String json) {
@@ -100,11 +106,15 @@ class VideoUploadControllerTest {
     }
 
     private static MockMultipartFile video() {
-        return new MockMultipartFile("video", "trip.mp4", "video/mp4", new byte[]{1, 2, 3});
+        // Smallest valid MP4 header: size of the "ftyp" box and the box type
+        return new MockMultipartFile("video", "trip.mp4", "video/mp4",
+                new byte[]{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'});
     }
 
     private static MockMultipartFile thumbnail() {
-        return new MockMultipartFile("thumbnail", "frame.jpg", "image/jpeg", new byte[]{4, 5});
+        // Smallest valid JPEG header
+        return new MockMultipartFile("thumbnail", "frame.jpg", "image/jpeg",
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 4, 5});
     }
 
     private MockMultipartHttpServletRequestBuilder upload() {
@@ -178,6 +188,44 @@ class VideoUploadControllerTest {
         mockMvc.perform(upload().file(metadata(METADATA)).file(avi).file(thumbnail()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.video").value("The video must be an MP4 or WebM file"));
+    }
+
+    @Test
+    void rejectsAFileWhoseContentIsNotAVideo() throws Exception {
+        MockMultipartFile fake = new MockMultipartFile("video", "notes.mp4", "video/mp4",
+                "This is not a video".getBytes(StandardCharsets.UTF_8));
+        long videosBefore = videoRepository.count();
+        long filesBefore = storedFiles();
+
+        mockMvc.perform(upload().file(metadata(METADATA)).file(fake).file(thumbnail()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.video")
+                        .value("The content of the video does not match its format (MP4 or WebM)"));
+        // Nothing is published and no file is written to the store
+        assertEquals(videosBefore, videoRepository.count());
+        assertEquals(filesBefore, storedFiles());
+    }
+
+    @Test
+    void rejectsAThumbnailWhoseContentIsNotAnImage() throws Exception {
+        MockMultipartFile fake = new MockMultipartFile("thumbnail", "frame.png", "image/png",
+                "This is not an image".getBytes(StandardCharsets.UTF_8));
+        long videosBefore = videoRepository.count();
+        long filesBefore = storedFiles();
+
+        mockMvc.perform(upload().file(metadata(METADATA)).file(video()).file(fake))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.thumbnail")
+                        .value("The content of the thumbnail does not match its format (JPG, PNG or WebP)"));
+        assertEquals(videosBefore, videoRepository.count());
+        assertEquals(filesBefore, storedFiles());
+    }
+
+    // Other tests of this class share the store folder, so the number of files is compared before and after
+    private static long storedFiles() throws IOException {
+        try (Stream<Path> files = Files.list(STORE_DIR)) {
+            return files.count();
+        }
     }
 
     @Test

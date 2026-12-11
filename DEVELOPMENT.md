@@ -27,7 +27,8 @@ the MVP spec see [REQUIREMENT.md](./REQUIREMENT.md).
 ## 1. Generate the video store
 
 The backend reads videos from a *store* folder: one `.mp4` / `.webp` / `.json` triple per video, produced by the
-video grabber. Do this once before running the backend.
+video grabber. Do this once before running the backend. To start quickly without Python, point
+`ENV_PROTUBE_STORE_DIR` to the versioned sample videos instead (`<repo>/samples/videos/`); Docker uses them by default.
 
 ```bash
 cd tooling/videoGrabber
@@ -67,6 +68,22 @@ The API requires authentication by default. Only documented public browsing, aut
 are explicitly public in `SecurityConfig`; new API endpoints therefore stay protected unless deliberately opened.
 CORS uses exact origins from `ENV_PROTUBE_CORS_ALLOWED_ORIGINS`. The Docker Compose frontend is same-origin with the
 API and does not need an additional public CORS origin.
+
+Sessions use a short-lived access token and a long-lived refresh token (JWTs signed with `ENV_PROTUBE_JWT_SECRET`).
+Logging out is done on the server (US-02): every user has a `tokenVersion`, copied into both tokens as the `ver` claim,
+and a token is only accepted while its version is the current one of its user. `POST /api/auth/logout` (204) and a
+password change increment it, so every access and refresh token issued before stops working at once, on every device (a
+password change answers with a new session for the device that made it, with the version read after the increment). The
+increment is one atomic `UPDATE ... SET tokenVersion = tokenVersion + 1` (`UserRepository.incrementTokenVersion`), and
+saving a user never writes the column, so concurrent revocations on several devices never lose one. Tokens identify the
+user by its id (the `sub` claim) and also carry its username (`username` claim): a token is only accepted while the user
+with that id still has that username and that version. So renaming or deleting an account also rejects its old tokens,
+even when another account takes the same username later (a rename does not change the version, so renaming the account
+back to its old username accepts the tokens of that username again). The JWT filter (`SessionService`) reads the version
+from the database on each request with a token, and `POST /api/auth/refresh` checks it too: a revoked token gets 401 on
+private routes and is treated as a visitor on public ones. Users are not cached, so there is no cache to evict; a future
+cache of users must be evicted whenever the version changes. The frontend calls the logout endpoint before discarding
+the session, and discards it even if the backend cannot be reached.
 
 The frontend Nginx configuration limits requests to login, registration, Google login, and refresh endpoints to
 10 requests per minute with a burst of 5 per client IP; excess requests receive HTTP 429. When traffic arrives
@@ -126,6 +143,8 @@ mvn spring-boot:run
 * API documentation: **Swagger UI** at http://localhost:8080/swagger-ui.html and the OpenAPI description at
   http://localhost:8080/v3/api-docs (springdoc, only the `/api/**` endpoints). To try the endpoints that need a user,
   log in with `POST /api/auth/login`, click **Authorize** and paste the token. Both are public, also in `prod`.
+  In Docker the same paths go through nginx (http://localhost:8080/swagger-ui.html, also behind a Cloudflare tunnel):
+  the server URL and the redirects are relative, so "Try it out" calls the host the page was opened from.
   Every endpoint has an `@Operation` (summary and description) and one `@ApiResponse` per status it answers; a new
   endpoint adds them too (`OpenApiDocumentationTest` fails for an operation without a summary).
 
@@ -303,21 +322,28 @@ list and search pages), `backend` (Spring Boot, Spring
 docker compose up --build
 ```
 
-Then open http://localhost. Every variable has a default; to point Docker to your video store (or override anything
+Then open http://localhost:8080. Every variable has a default, so no `.env` is needed: a fresh clone shows the six
+sample videos of [`samples/videos`](./samples/videos) (NFR-03). To use your own video store (or override anything
 else), copy [`.env.example`](./.env.example) to `.env` in the repo root (it is gitignored) and set
-`PROTUBE_STORE_DIR` to your store folder:
+`ENV_PROTUBE_STORE_DIR`; if it is already a user environment variable (section 2), Docker uses it too:
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `ENV_PROTUBE_DB` / `ENV_PROTUBE_DB_USER` / `ENV_PROTUBE_DB_PASS` | `protube` | PostgreSQL database and credentials |
-| `PROTUBE_STORE_DIR` | `./videos` | Host folder with the video store, mounted into the backend |
+| `ENV_PROTUBE_STORE_DIR` (or the older `PROTUBE_STORE_DIR`) | `./samples/videos` | Host folder with the video store, mounted into the backend |
 | `ENV_PROTUBE_LOAD_INITIAL_DATA` | `true` | Import the video store into PostgreSQL on startup (already imported videos are skipped) |
-| `PROTUBE_FRONTEND_PORT` / `PROTUBE_BACKEND_PORT` / `PROTUBE_DB_PORT` | `80` / `8080` / `5432` | Host ports |
-| `ENV_PROTUBE_GOOGLE_CLIENT_ID` | empty | OAuth client id of "Sign in with Google" (backend and frontend build) |
+| `PROTUBE_FRONTEND_PORT` / `PROTUBE_BACKEND_PORT` / `PROTUBE_DB_PORT` | `8080` / `8082` / `5432` | Host ports |
+| `ENV_PROTUBE_GOOGLE_CLIENT_ID` | empty | OAuth client id of "Sign in with Google" (backend only) |
 
 Database data lives in the `postgres_data` volume and survives `docker compose down`; use `docker compose down -v`
-to wipe it. If `PROTUBE_STORE_DIR` is empty the app still starts, but there are no videos to serve — generate them
-with the video grabber (section 1).
+to wipe it. Restarts never duplicate videos: the import skips the store ids already in the database and only copies
+the files missing in the bucket.
+
+**Sample videos.** [`samples/videos`](./samples/videos) holds six 10-second synthetic clips (about 1 MB in total) made
+from ffmpeg test sources, so they carry no third-party content. They are VP9 in MP4 like the E2E fixtures, which
+every browser plays. To change them, edit and run `tooling/samples/generate_samples.sh` (needs ffmpeg) and commit the
+result; keep the ids, or the old ones stay in existing databases. With `ENV_PROTUBE_STORAGE=local` and no store of your
+own, uploads are written to that folder; `.gitignore` keeps them out of git.
 
 ### Static storage (S3)
 
@@ -336,6 +362,21 @@ instead of the store folder (`storage/` package, `StorageConfig`):
 Docker Hub); its data lives in the `s3_data` volume. For AWS, leave `ENV_PROTUBE_S3_ENDPOINT` empty and set the
 bucket, region, keys and public URL (e.g. `https://<bucket>.s3.<region>.amazonaws.com`). Outside Docker the default
 `local` keeps working as before. The backend tests of the S3 storage start a throwaway SeaweedFS with Testcontainers.
+
+### Search (US-08)
+
+`GET /api/videos?q=<text>` (the search box of the home page) splits the text into words (on any whitespace) and returns the videos where
+**every** word appears, in any order, in the title, a tag, the author, the category or the description. Matching is
+case-insensitive and also finds parts of words ("gat divertit" finds "Divertit vídeo de gat", "kitten" finds the tag
+"kittens"). `%`, `_` and `\` are matched literally. Repeated words are ignored and only the first 10 are used. A blank
+`q` returns the whole list, newest first.
+
+Results are ranked by how the title matches the whole text (exact, starts with it, contains it), then by the best field
+each word was found in (title > tag > author > category > description), then newest first. The category is matched by
+its stored name (`PETS_AND_ANIMALS`), so English words like "pets" or "animals" find it; translated labels only exist
+in the frontend. The query is built in `VideoSearchRepositoryImpl` with `ILIKE`. PostgreSQL full text search was not
+used: it matches whole stemmed words in a single language, while the content mixes Catalan, Spanish and English and
+users type parts of words.
 
 ### Cache (Redis)
 

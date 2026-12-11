@@ -39,6 +39,13 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt;
 
+    // US-02: copied into every session token (claim "ver"). Increasing it revokes every token issued before (logout,
+    // password change). The default fills the rows that existed before this column. Not updatable: only the atomic
+    // UPDATE of UserRepository#incrementTokenVersion changes it (HH-108), so saving the entity never writes back an
+    // older version over a concurrent increment
+    @Column(nullable = false, updatable = false, columnDefinition = "bigint default 0")
+    private long tokenVersion;
+
     // US-03: public profile. All optional, so the rows that existed before these columns stay valid
     @Column(length = 500)
     private String description;
@@ -113,9 +120,23 @@ public class User {
         this.email = email;
     }
 
+    /**
+     * The caller must also revoke every session of the user
+     * ({@link com.tecnocampus.LS2.protube_back.services.SessionService#revokeTokens(long)}), so whoever knew the old
+     * password loses access, and give a new session to the device that made the change.
+     */
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
         this.passwordSet = true;
+    }
+
+    /**
+     * Token version when the user was loaded. After
+     * {@link com.tecnocampus.LS2.protube_back.services.SessionService#revokeTokens(long)} use the version it returns:
+     * the increment is done in the database and this field is not updated by it.
+     */
+    public long getTokenVersion() {
+        return tokenVersion;
     }
 
     public String getDescription() {

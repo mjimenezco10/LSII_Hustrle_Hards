@@ -12,6 +12,7 @@ jest.mock('../authApi', () => ({
   loginWithGoogle: jest.fn(),
   fetchCurrentUser: jest.fn(),
   refreshSession: jest.fn(),
+  logout: jest.fn(),
 }));
 const mockedApi = authApi as jest.Mocked<typeof authApi>;
 
@@ -31,7 +32,7 @@ function Consumer() {
       <button onClick={() => login('alice', 'password123')}>login</button>
       <button onClick={() => register('alice', 'alice@mail.com', 'password123')}>register</button>
       <button onClick={() => loginWithGoogle('google-id-token')}>google</button>
-      <button onClick={logout}>logout</button>
+      <button onClick={() => void logout()}>logout</button>
       <button onClick={() => updateSession({ token: renamedToken, user: renamedUser })}>update</button>
     </>
   );
@@ -104,15 +105,58 @@ describe('AuthProvider', () => {
     expect(mockedApi.loginWithGoogle).toHaveBeenCalledWith('google-id-token');
   });
 
-  it('logs out and forgets the session', async () => {
-    saveSession({ token: tokenExpiringIn(60_000), user });
+  it('revokes the tokens on the backend, then forgets the session', async () => {
+    const token = tokenExpiringIn(60_000);
+    saveSession({ token, user });
+    let revoke: () => void = () => undefined;
+    mockedApi.logout.mockReturnValueOnce(new Promise<void>((resolve) => (revoke = resolve)));
     renderWithProvider();
 
     fireEvent.click(screen.getByText('logout'));
 
+    expect(mockedApi.logout).toHaveBeenCalledWith(token);
+    // The token is kept until the backend has revoked it
+    expect(screen.getByTestId('user')).toHaveTextContent('alice');
+    await act(async () => revoke());
     expect(screen.getByTestId('user')).toHaveTextContent('anonymous');
     expect(loadSession()).toBeNull();
     expect(axios.defaults.headers.common.Authorization).toBeUndefined();
+  });
+
+  it('forgets the session even if the backend cannot revoke it', async () => {
+    saveSession({ token: tokenExpiringIn(60_000), user });
+    mockedApi.logout.mockRejectedValueOnce(new Error('Network Error'));
+    renderWithProvider();
+
+    fireEvent.click(screen.getByText('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('anonymous'));
+    expect(loadSession()).toBeNull();
+  });
+
+  it('renews an expired access token before logging out, so the refresh token is revoked too', async () => {
+    const refreshToken = tokenExpiringIn(3_600_000);
+    const renewedToken = tokenExpiringIn(60_000);
+    // Wait for the backend to answer the automatic renewal: the logout below renews the session itself
+    mockedApi.refreshSession.mockReturnValue(new Promise(() => undefined));
+    saveSession({ token: tokenExpiringIn(-1_000), refreshToken, user });
+    renderWithProvider();
+    mockedApi.refreshSession.mockResolvedValueOnce({ token: renewedToken, refreshToken, user });
+
+    fireEvent.click(screen.getByText('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('anonymous'));
+    expect(mockedApi.refreshSession).toHaveBeenLastCalledWith(refreshToken);
+    expect(mockedApi.logout).toHaveBeenCalledWith(renewedToken);
+  });
+
+  it('logs out a visitor without calling the backend', async () => {
+    renderWithProvider();
+
+    fireEvent.click(screen.getByText('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('anonymous'));
+    expect(mockedApi.logout).not.toHaveBeenCalled();
   });
 
   it('restores a stored session on reload', async () => {

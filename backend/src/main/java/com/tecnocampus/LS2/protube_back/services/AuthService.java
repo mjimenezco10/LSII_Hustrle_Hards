@@ -20,17 +20,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final SessionService sessionService;
 
     // Same rules as RegisterRequest
     private static final int USERNAME_MIN = 3;
     private static final int USERNAME_MAX = 30;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       GoogleTokenVerifier googleTokenVerifier) {
+                       GoogleTokenVerifier googleTokenVerifier, SessionService sessionService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleTokenVerifier = googleTokenVerifier;
+        this.sessionService = sessionService;
     }
 
     /**
@@ -93,19 +95,37 @@ public class AuthService {
      * Renews a session: a valid refresh token gives a new access token and a new refresh token (the refresh token
      * rotates, so the session lasts while the user comes back before it expires).
      *
-     * @throws InvalidRefreshTokenException if the token is invalid or expired, or its user no longer exists
+     * @throws InvalidRefreshTokenException if the token is invalid or expired, its user no longer exists or was
+     *                                      renamed (the id is checked, so a new account with the same username does
+     *                                      not match), or it was revoked by a logout or a password change (older
+     *                                      token version)
      */
     @Transactional(readOnly = true)
     public AuthResponse refresh(String refreshToken) {
-        User user = jwtService.extractRefreshUsername(refreshToken)
-                .flatMap(userRepository::findByUsername)
+        User user = jwtService.readRefreshToken(refreshToken)
+                .flatMap(token -> userRepository.findById(token.userId())
+                        .filter(u -> u.getUsername().equals(token.username()))
+                        .filter(u -> u.getTokenVersion() == token.version()))
                 .orElseThrow(InvalidRefreshTokenException::new);
         return session(user);
     }
 
+    /**
+     * US-02: logs the user out on the server. Every access and refresh token issued to the user until now stops being
+     * accepted, on every device.
+     *
+     * @throws InvalidCredentialsException if the user of the token no longer exists
+     */
+    @Transactional
+    public void logout(String username) {
+        User user = userRepository.findByUsername(username).orElseThrow(InvalidCredentialsException::new);
+        sessionService.revokeTokens(user.getId());
+    }
+
     private AuthResponse session(User user) {
-        return new AuthResponse(jwtService.generateToken(user.getUsername()),
-                jwtService.generateRefreshToken(user.getUsername()), UserResponse.from(user));
+        return new AuthResponse(jwtService.generateToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                jwtService.generateRefreshToken(user.getId(), user.getUsername(), user.getTokenVersion()),
+                UserResponse.from(user));
     }
 
     private User link(User user, GoogleAccount account) {

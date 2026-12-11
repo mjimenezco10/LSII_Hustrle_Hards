@@ -12,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -20,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,14 +42,23 @@ class AuthServiceTest {
     @Mock
     GoogleTokenVerifier googleTokenVerifier;
 
+    @Mock
+    SessionService sessionService;
+
     @InjectMocks
     AuthService authService;
 
     @Test
     void registerShouldStoreHashedPasswordAndReturnToken() {
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken("alice")).thenReturn("token");
+        // The database gives the saved user its id, which goes into the tokens
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", 1L);
+            return user;
+        });
+        when(jwtService.generateToken(1L, "alice", 0)).thenReturn("token");
+        when(jwtService.generateRefreshToken(1L, "alice", 0)).thenReturn("refresh");
 
         AuthResponse response = authService.register(new RegisterRequest(" alice ", " Alice@Mail.com ", "password123"));
 
@@ -56,6 +68,7 @@ class AuthServiceTest {
         assertEquals("alice@mail.com", saved.getValue().getEmail());
         assertEquals("hashed", saved.getValue().getPasswordHash());
         assertEquals("token", response.token());
+        assertEquals("refresh", response.refreshToken());
         assertEquals("alice", response.user().username());
     }
 
@@ -86,7 +99,7 @@ class AuthServiceTest {
         when(userRepository.findByUsername("alice"))
                 .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));
         when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
-        when(jwtService.generateToken("alice")).thenReturn("token");
+        when(jwtService.generateToken(any(), eq("alice"), eq(0L))).thenReturn("token");
 
         AuthResponse response = authService.login(new LoginRequest("alice", "password123"));
 
@@ -133,7 +146,7 @@ class AuthServiceTest {
         when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("g-1", "alice@mail.com", "Alice"));
         when(userRepository.findByGoogleId("g-1")).thenReturn(Optional.empty());
         when(userRepository.findByEmailIgnoreCase("alice@mail.com")).thenReturn(Optional.of(alice));
-        when(jwtService.generateToken("alice")).thenReturn("token");
+        when(jwtService.generateToken(any(), eq("alice"), eq(0L))).thenReturn("token");
 
         AuthResponse response = authService.loginWithGoogle("credential");
 
@@ -151,7 +164,7 @@ class AuthServiceTest {
         User alice = User.fromGoogle("alice", "new@mail.com", "random-hash", "g-1");
         when(googleTokenVerifier.verify("credential")).thenReturn(new GoogleAccount("g-1", "old@gmail.com", "Alice"));
         when(userRepository.findByGoogleId("g-1")).thenReturn(Optional.of(alice));
-        when(jwtService.generateToken("alice")).thenReturn("token");
+        when(jwtService.generateToken(any(), eq("alice"), eq(0L))).thenReturn("token");
 
         AuthResponse response = authService.loginWithGoogle("credential");
 
@@ -184,8 +197,12 @@ class AuthServiceTest {
         when(userRepository.existsByUsername("john.doeyt")).thenReturn(true);
         when(userRepository.existsByUsername("john.doeyt1")).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("random-hash");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken("john.doeyt1")).thenReturn("token");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", 2L);
+            return user;
+        });
+        when(jwtService.generateToken(2L, "john.doeyt1", 0)).thenReturn("token");
 
         AuthResponse response = authService.loginWithGoogle("credential");
 
@@ -219,13 +236,18 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any());
     }
 
+    private static User savedUser(long id, String username) {
+        User user = new User(username, username + "@mail.com", "hashed");
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
+    }
+
     @Test
     void refreshShouldReturnNewTokensForAValidRefreshToken() {
-        when(jwtService.extractRefreshUsername("refresh")).thenReturn(Optional.of("alice"));
-        when(userRepository.findByUsername("alice"))
-                .thenReturn(Optional.of(new User("alice", "alice@mail.com", "hashed")));
-        when(jwtService.generateToken("alice")).thenReturn("new-access");
-        when(jwtService.generateRefreshToken("alice")).thenReturn("new-refresh");
+        when(jwtService.readRefreshToken("refresh")).thenReturn(Optional.of(new SessionToken(1, "alice", 0)));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(savedUser(1, "alice")));
+        when(jwtService.generateToken(1L, "alice", 0)).thenReturn("new-access");
+        when(jwtService.generateRefreshToken(1L, "alice", 0)).thenReturn("new-refresh");
 
         AuthResponse response = authService.refresh("refresh");
 
@@ -236,17 +258,65 @@ class AuthServiceTest {
 
     @Test
     void refreshShouldFailWithAnInvalidToken() {
-        when(jwtService.extractRefreshUsername("bad")).thenReturn(Optional.empty());
+        when(jwtService.readRefreshToken("bad")).thenReturn(Optional.empty());
 
         assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("bad"));
     }
 
     @Test
     void refreshShouldFailWhenUserNoLongerExists() {
-        when(jwtService.extractRefreshUsername("refresh")).thenReturn(Optional.of("ghost"));
-        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+        when(jwtService.readRefreshToken("refresh")).thenReturn(Optional.of(new SessionToken(9, "ghost", 0)));
+        when(userRepository.findById(9L)).thenReturn(Optional.empty());
 
         assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("refresh"));
+    }
+
+    @Test
+    void refreshShouldFailWithARevokedToken() {
+        User alice = savedUser(1, "alice");
+        ReflectionTestUtils.setField(alice, "tokenVersion", 1L);
+        when(jwtService.readRefreshToken("old-refresh")).thenReturn(Optional.of(new SessionToken(1, "alice", 0)));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(alice));
+
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("old-refresh"));
+        verify(jwtService, never()).generateToken(any(), any(), anyLong());
+    }
+
+    @Test
+    void refreshShouldFailForTheTokenOfARenamedUser() {
+        // User 1 was "alice" when the token was issued and is "alicia" now
+        when(jwtService.readRefreshToken("old-refresh")).thenReturn(Optional.of(new SessionToken(1, "alice", 0)));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(savedUser(1, "alicia")));
+
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("old-refresh"));
+        verify(jwtService, never()).generateToken(any(), any(), anyLong());
+    }
+
+    @Test
+    void refreshShouldFailWhenAnotherAccountTookTheUsername() {
+        // Account 1 ("alice") was deleted and account 2 registered "alice" again, with the same token version
+        when(jwtService.readRefreshToken("old-refresh")).thenReturn(Optional.of(new SessionToken(1, "alice", 0)));
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(InvalidRefreshTokenException.class, () -> authService.refresh("old-refresh"));
+        verify(userRepository, never()).findByUsername(any());
+    }
+
+    @Test
+    void logoutShouldRevokeTheTokensOfTheUserAtomically() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(savedUser(1, "alice")));
+
+        authService.logout("alice");
+
+        verify(sessionService).revokeTokens(1L);
+    }
+
+    @Test
+    void logoutShouldFailWhenUserNoLongerExists() {
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThrows(InvalidCredentialsException.class, () -> authService.logout("ghost"));
+        verify(sessionService, never()).revokeTokens(anyLong());
     }
 
     @Test

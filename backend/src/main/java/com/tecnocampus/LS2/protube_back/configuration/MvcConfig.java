@@ -13,6 +13,7 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.config.annotation.*;
+import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
 import java.util.List;
 
@@ -47,6 +48,15 @@ public class MvcConfig implements WebMvcConfigurer {
                         "classpath:/resources/",
                         "classpath:/META-INF/resources/")
            .setCachePeriod(3600);
+    }
+
+    /**
+     * Resolves {@code forward:/index.html} of IndexController (the SPA routes of the production jar). Spring MVC only
+     * adds this resolver by itself when there is no other ViewResolver, and Spring Boot's error handling registers one.
+     */
+    @Override
+    public void configureViewResolvers(ViewResolverRegistry registry) {
+        registry.viewResolver(new InternalResourceViewResolver());
     }
 
     /**

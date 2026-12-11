@@ -141,7 +141,7 @@ const DeleteAccountRow = ({ user, hasPassword }: { user: User; hasPassword: bool
     setError(null);
     try {
       await deleteAccount({ [field]: value });
-      logout();
+      await logout();
       navigate('/', { replace: true });
     } catch (e) {
       const apiError = toApiError(e, language);

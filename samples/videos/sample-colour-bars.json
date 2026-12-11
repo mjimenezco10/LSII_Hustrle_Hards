@@ -1,0 +1,15 @@
+{
+  "id": "sample-colour-bars",
+  "width": 640,
+  "height": 360,
+  "duration": 10,
+  "title": "Colour Bars Test Pattern",
+  "user": "ProTube Samples",
+  "timestamp": 1733011200,
+  "meta": {
+    "description": "Broadcast colour bars with a moving sweep. A sample video generated with ffmpeg, so the catalog is not empty on a clean machine.",
+    "comments": [
+      { "text": "Generated with ffmpeg, no copyright worries.", "author": "protube-team", "timestamp": 1733014800, "like_count": 1 }
+    ]
+  }
+}

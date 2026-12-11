@@ -66,7 +66,7 @@ class FavouritesControllerTest {
                 Instant.parse("2018-01-01T00:00:00Z"), "1.mp4", "1.webp")).getId();
         userRepository.save(new User("alice", "alice@example.com", "hash"));
         userRepository.save(new User("bob", "bob@example.com", "hash"));
-        token = jwtService.generateToken("alice");
+        token = TestSessions.accessToken(jwtService, userRepository, "alice");
         flushAndClear();
     }
 
@@ -138,7 +138,7 @@ class FavouritesControllerTest {
     void eachUserOnlySeesTheirOwnFavourites() throws Exception {
         mockMvc.perform(withToken(put("/api/favourites/" + funkId))).andExpect(status().isOk());
         flushAndClear();
-        token = jwtService.generateToken("bob");
+        token = TestSessions.accessToken(jwtService, userRepository, "bob");
 
         mockMvc.perform(withToken(get("/api/favourites")))
                 .andExpect(jsonPath("$.totalElements").value(0));
@@ -171,7 +171,7 @@ class FavouritesControllerTest {
 
     @Test
     void rejectsATokenOfAUserThatNoLongerExists() throws Exception {
-        token = jwtService.generateToken("ghost");
+        token = TestSessions.accessToken(jwtService, userRepository, "ghost");
 
         mockMvc.perform(withToken(put("/api/favourites/" + funkId))).andExpect(status().isUnauthorized());
         mockMvc.perform(withToken(get("/api/favourites"))).andExpect(status().isUnauthorized());

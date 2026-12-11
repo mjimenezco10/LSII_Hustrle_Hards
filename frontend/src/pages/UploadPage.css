@@ -52,7 +52,8 @@
 }
 
 .upload-error {
-  color: var(--pt-danger);
+  /* Text token: --pt-danger is too light for text in both themes (WCAG AA 4.5:1) */
+  color: var(--pt-danger-text);
   font-weight: 600;
 }
 
@@ -110,7 +111,7 @@
 }
 
 .invalid-text {
-  color: var(--pt-danger);
+  color: var(--pt-danger-text);
   font-size: 0.8rem;
 }
 

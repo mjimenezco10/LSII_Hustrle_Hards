@@ -1,6 +1,6 @@
 package com.tecnocampus.LS2.protube_back.configuration;
 
-import com.tecnocampus.LS2.protube_back.services.JwtService;
+import com.tecnocampus.LS2.protube_back.services.SessionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,7 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionService sessionService) throws Exception {
         http
                 // Stateless REST API authenticated with a JWT header: no cookies, so no CSRF protection needed
                 .csrf(AbstractHttpConfigurer::disable)
@@ -30,7 +30,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
-                // Logout is handled by the frontend by discarding the token
+                // Spring's session logout does not apply to JWTs: POST /api/auth/logout (AuthController) revokes the
+                // tokens of the user instead, and the frontend then discards them
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
@@ -54,7 +55,7 @@ public class SecurityConfig {
                         // Fail closed for current and future API endpoints unless explicitly made public above
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(sessionService), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

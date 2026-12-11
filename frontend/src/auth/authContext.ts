@@ -11,8 +11,11 @@ export type AuthContextValue = {
   register: (username: string, email: string, password: string) => Promise<void>;
   /** credential: the Google ID token returned by the "Sign in with Google" button */
   loginWithGoogle: (credential: string) => Promise<void>;
-  /** Forgets the session. */
-  logout: () => void;
+  /**
+   * Logs out: asks the backend to revoke the tokens, then forgets the session. The session is forgotten even if the
+   * backend cannot be reached.
+   */
+  logout: () => Promise<void>;
   /** Replaces the session with the one returned by a change in the account settings (new token and user) */
   updateSession: (session: AuthResponse) => void;
 };

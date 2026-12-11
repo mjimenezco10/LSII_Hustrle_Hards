@@ -66,7 +66,7 @@ class VideoRatingControllerTest {
 
     private MockHttpServletRequestBuilder rate(Long id, String username, String body) {
         return put("/api/videos/" + id + "/rating")
-                .header("Authorization", "Bearer " + jwtService.generateToken(username))
+                .header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, username))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body);
     }
@@ -112,13 +112,13 @@ class VideoRatingControllerTest {
 
         // (5 + 4 + 4) / 3 = 4.333 -> 4.3; each user sees their own score
         mockMvc.perform(get("/api/videos/" + videoId + "/rating")
-                        .header("Authorization", "Bearer " + jwtService.generateToken("alice")))
+                        .header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, "alice")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.average").value(4.3))
                 .andExpect(jsonPath("$.count").value(3))
                 .andExpect(jsonPath("$.myScore").value(5));
         mockMvc.perform(get("/api/videos/" + videoId + "/rating")
-                        .header("Authorization", "Bearer " + jwtService.generateToken("bob")))
+                        .header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, "bob")))
                 .andExpect(jsonPath("$.myScore").value(4));
     }
 
@@ -148,10 +148,10 @@ class VideoRatingControllerTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/videos/" + videoId + "/rating")
-                        .header("Authorization", "Bearer " + jwtService.generateToken("alice")))
+                        .header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, "alice")))
                 .andExpect(jsonPath("$.myScore").doesNotExist());
         mockMvc.perform(get("/api/videos/" + videoId + "/rating")
-                        .header("Authorization", "Bearer " + jwtService.generateToken("bob")))
+                        .header("Authorization", "Bearer " + TestSessions.accessToken(jwtService, userRepository, "bob")))
                 .andExpect(jsonPath("$.myScore").value(1));
     }
 
