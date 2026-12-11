@@ -4,6 +4,7 @@ import {
   findInVideoGrid,
   loginAsNewUser,
   publishVideoTheServerRejects,
+  rateVideoAsNewUser,
   registerNewUser,
   SEED_VIDEOS,
   uploadVideoAs,
@@ -115,6 +116,7 @@ for (const theme of THEMES) {
       const user = await loginAsNewUser(page, request);
       const title = `A11y phone video ${Date.now()}`;
       const id = await uploadVideoAs(request, user, title);
+      await rateVideoAsNewUser(request, id, 4);
 
       await page.goto('/');
       await userMenu(page, user.username).click();

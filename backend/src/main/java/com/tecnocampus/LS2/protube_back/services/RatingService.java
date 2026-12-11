@@ -12,8 +12,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 
@@ -81,11 +79,6 @@ public class RatingService {
         Integer myScore = username == null ? null : ratingRepository.findByVideoIdAndUserUsername(videoId, username)
                 .map(Rating::getScore)
                 .orElse(null);
-        return new VideoRatingResponse(roundToOneDecimal(summary.average()), summary.count(), myScore);
-    }
-
-    // 4.4666 -> 4.5; null (no ratings) stays null
-    static Double roundToOneDecimal(Double average) {
-        return average == null ? null : BigDecimal.valueOf(average).setScale(1, RoundingMode.HALF_UP).doubleValue();
+        return new VideoRatingResponse(summary.roundedAverage(), summary.count(), myScore);
     }
 }

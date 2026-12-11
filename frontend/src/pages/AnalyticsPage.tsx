@@ -4,6 +4,7 @@ import type { Analytics, DailyViews } from '../analytics/analyticsApi';
 import { useMyAnalytics } from '../analytics/useMyAnalytics';
 import SubscriberCount from '../components/SubscriberCount';
 import { useTranslation } from '../i18n/i18nContext';
+import { MAX_SCORE } from '../ratings/ratingsApi';
 import type { Language } from '../settings/settings';
 import { toMediaUrl } from '../videos/videosApi';
 import './AnalyticsPage.css';
@@ -17,11 +18,13 @@ const locale = (language: Language) => (language === 'en' ? 'en-GB' : language);
 const useFormats = () => {
   const { language } = useTranslation();
   const numberFormat = new Intl.NumberFormat(locale(language));
+  const ratingFormat = new Intl.NumberFormat(locale(language), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateFormat = new Intl.DateTimeFormat(locale(language), { day: 'numeric', month: 'short', year: 'numeric' });
   // Days of the chart come as UTC dates (2026-11-17): format them in UTC so they do not move a day
   const dayFormat = new Intl.DateTimeFormat(locale(language), { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return {
     formatNumber: (value: number) => numberFormat.format(value),
+    formatRating: (average: number) => ratingFormat.format(average),
     formatDate: (isoDate: string) => dateFormat.format(new Date(isoDate)),
     formatDay: (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`)),
   };
@@ -166,6 +169,12 @@ const AnalyticsDashboard = ({ analytics }: { analytics: Analytics }) => {
                 <th scope="col" className="text-end">
                   {t('analytics.commentLikes')}
                 </th>
+                <th scope="col" className="text-end">
+                  {t('analytics.rating')}
+                </th>
+                <th scope="col" className="text-end">
+                  {t('analytics.favourites')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -189,12 +198,41 @@ const AnalyticsDashboard = ({ analytics }: { analytics: Analytics }) => {
                   <td className="text-end" data-label={t('analytics.commentLikes')}>
                     {formatNumber(video.commentLikes)}
                   </td>
+                  <td className="text-end" data-label={t('analytics.rating')}>
+                    <AverageRating average={video.averageRating} count={video.ratings} />
+                  </td>
+                  <td className="text-end" data-label={t('analytics.favourites')}>
+                    {formatNumber(video.favourites)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
+    </>
+  );
+};
+
+/**
+ * Average rating of a video and its number of ratings, e.g. "4.5/5 (2 ratings)". Without ratings there is no average:
+ * a dash, read as "No ratings yet" by screen readers.
+ */
+const AverageRating = ({ average, count }: { average: number | null; count: number }) => {
+  const { t } = useTranslation();
+  const { formatRating } = useFormats();
+  if (average === null || count === 0) {
+    return (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="visually-hidden">{t('video.noRatings')}</span>
+      </>
+    );
+  }
+  return (
+    <>
+      {formatRating(average)}/{MAX_SCORE}{' '}
+      <span className="analytics-rating-count">({t('video.ratingCount', { count })})</span>
     </>
   );
 };
