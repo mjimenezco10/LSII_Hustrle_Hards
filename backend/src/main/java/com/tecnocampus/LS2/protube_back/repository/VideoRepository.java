@@ -27,7 +27,7 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
 
     /**
      * US-11: counters of every video uploaded by {@code username}, newest first, in a single query (the correlated
-     * subqueries avoid loading the comments and views of each video one by one).
+     * subqueries avoid loading the comments, views, ratings and favourites of each video one by one).
      */
     @Query("""
             SELECT new com.tecnocampus.LS2.protube_back.repository.VideoStatistics(
@@ -35,7 +35,10 @@ public interface VideoRepository extends JpaRepository<Video, Long>, VideoSearch
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v),
                 (SELECT count(vw) FROM VideoView vw WHERE vw.video = v AND vw.viewer IS NOT NULL),
                 (SELECT count(c) FROM Comment c WHERE c.video = v),
-                (SELECT coalesce(sum(c.likeCount), 0L) FROM Comment c WHERE c.video = v))
+                (SELECT coalesce(sum(c.likeCount), 0L) FROM Comment c WHERE c.video = v),
+                (SELECT avg(r.score) FROM Rating r WHERE r.video = v),
+                (SELECT count(r) FROM Rating r WHERE r.video = v),
+                (SELECT count(f) FROM Favourite f WHERE f.video = v))
             FROM Video v
             WHERE v.uploader.username = :username
             ORDER BY v.publishedAt DESC, v.id DESC

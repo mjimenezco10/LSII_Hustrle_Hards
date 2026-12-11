@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Tag(name = "Analytics", description = "US-11: views, likes and subscribers of my videos")
+@Tag(name = "Analytics", description = "US-11: views, comments, ratings and favourites of my videos")
 @RequestMapping("/api/analytics")
 public class AnalyticsController {
 
@@ -28,8 +28,8 @@ public class AnalyticsController {
      * for a user without videos) and 401 without a valid token.
      */
     @Operation(summary = "Analytics of my videos",
-            description = "Views, likes and subscribers of the videos of the logged-in user, always taken from the "
-                    + "token. A user without videos gets zeros and empty lists.")
+            description = "Views, comments, comment likes, ratings and favourites of the videos of the logged-in user, always "
+                    + "taken from the token. The average rating of a video without ratings is null. A user without videos gets zeros and empty lists.")
     @ApiResponse(responseCode = "200", description = "Analytics of the user")
     @ApiResponse(responseCode = "401", description = "Missing or expired token")
     @GetMapping
