@@ -201,16 +201,22 @@ to the steps above:
    sudo k3s kubectl -n protube patch configmap protube-config --type=json \
      -p '[{"op":"remove","path":"/data/SPRING_JPA_HIBERNATE_DDL_AUTO"}]'
    ```
-3. Apply the manifest with the new image tags and check the migration:
+3. Check that the only column missing in the tables of the Pi, compared with `V1__initial_schema.sql`, is
+   `users.token_version`, the one V2 adds. This only reads:
    ```bash
+   sudo k3s kubectl -n protube exec deployment/postgres -- pg_dump -U protube --schema-only protube
+   ```
+4. Apply the manifest with the new image tags, wait for the new pod and check the migration:
+   ```bash
+   sudo k3s kubectl -n protube rollout status deployment/backend --timeout=10m
    sudo k3s kubectl -n protube logs deployment/backend | grep -i -E "flyway|migrat|baselin|Schema-validation"
    sudo k3s kubectl -n protube exec deployment/postgres -- psql -U protube -d protube \
      -c "select version, type, success from flyway_schema_history"
    ```
    Expected: version 1 with type `BASELINE` and version 2 with type `SQL`, both successful.
 
-If the backend does not start, the data is still there: go back to the previous image, which ignores the
-`flyway_schema_history` table and the new column, and look at the log.
+If the backend does not start, the data is still there: save the log of the failing pod first, and then go back to the
+previous image, which ignores the `flyway_schema_history` table and the new column.
 
 ## Limitations and operational notes
 

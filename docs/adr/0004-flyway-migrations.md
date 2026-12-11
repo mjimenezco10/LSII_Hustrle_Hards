@@ -44,9 +44,12 @@ the one of the Raspberry Pi was created before `users.token_version` was added.
 
 ## Consequences
 
-* Every change of an entity that changes the schema needs a migration in the same PR; the tests fail otherwise.
+* Every change of an entity that changes the schema needs a migration in the same PR. Without it the application and the
+  tests do not start when a table or a column is missing or has another type.
 * A merged migration is never edited: Flyway stores its checksum and refuses to start if it changes.
-* `validate` checks tables, columns and types, but not constraints or indexes; `DatabaseMigrationTest` compares those.
+* `validate` does not check nullability, lengths, constraints (foreign keys, unique pairs, the allowed categories) or
+  indexes: those are checked by whoever reviews the SQL. A new `VideoCategory` without a migration, for example, passes
+  `validate` and fails when a video with that category is saved.
 * The baseline is only right for databases created by a version with all the tables of V1. An older one is marked as V1
   too, but then the application stops at `validate` (nothing is deleted): it has to be started first with the last
   version that used `update`.
@@ -58,4 +61,5 @@ the one of the Raspberry Pi was created before `users.token_version` was added.
 
 `DatabaseMigrationTest`: the migrations on an empty database (validated by Hibernate), on a database of the previous
 version and on one without `users.token_version`; the last two keep their data and end with the same columns,
-constraints and indexes as the first. Every other `@SpringBootTest` and the E2E suite also start from the migrations.
+constraints and indexes as the first. It compares databases with each other, not the migrations with the entities: that
+V1 is what Hibernate generated was checked once, with `pg_dump`. Every other `@SpringBootTest` and the E2E suite also start from the migrations.

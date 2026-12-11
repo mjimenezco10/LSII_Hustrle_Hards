@@ -425,14 +425,17 @@ To change the schema:
    ```
    A new `NOT NULL` column needs a `DEFAULT` (or an `UPDATE` first), because the tables already have rows.
 3. Run the backend or any `@SpringBootTest`: both start from the migrations, and fail if the SQL is wrong or does not
-   match the entities. `validate` does not look at constraints, foreign keys or indexes: review those in the SQL.
+   match the entities. `validate` only looks at tables, columns and types, not at nullability, lengths, constraints,
+   foreign keys or indexes: review those in the SQL. A new `VideoCategory` also needs a migration that replaces
+   `videos_category_check`, or saving a video with it fails.
 
 Rules: never edit or rename a migration that is in `develop` (its checksum is recorded and the backend would not start:
 `Migration checksum mismatch`), write another one instead. If two branches take the same number, the second one to be
 merged renumbers its file. Never set `SPRING_JPA_HIBERNATE_DDL_AUTO`: it overrides `validate`.
 
 Databases created before Flyway keep their data: they are marked as being at V1 without running it
-(`baseline-on-migrate`) and continue with V2. Make a backup before the first start anyway:
+(`baseline-on-migrate`) and continue with V2. Make a backup before the first start anyway (on Windows from Git Bash:
+the `>` of PowerShell 5.1 changes the encoding of the file):
 
 ```bash
 docker compose up -d db
