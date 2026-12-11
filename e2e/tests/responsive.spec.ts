@@ -113,9 +113,10 @@ test.describe('Responsive layout on a phone', () => {
     await page.goto('/analytics');
     const videos = page.getByRole('region', { name: 'Your videos' });
     await expect(videos.getByRole('link', { name: title })).toBeVisible();
-    // The last column (comment likes) used to be off screen, behind a sideways scroll
+    // The last columns used to be off screen, behind a sideways scroll
     await expectNoSidewaysScrollInside(videos);
     await expectFullyOnScreen(videos.getByRole('cell', { name: 'Comment likes 0' }));
+    await expectFullyOnScreen(videos.getByRole('cell', { name: 'Favourites 0' }));
     await expectNoHorizontalScroll(page);
   });
 });
