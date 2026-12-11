@@ -1,9 +1,9 @@
 # Delivery document, Jira clean-up and versioned Kubernetes manifest
 
 **Approved on:** 2026-12-09
-**Approved by:** the team, in the review of the PR of branch `task/HH-98-delivery-jira-notes`
+**Approved by:** the team, in the review of PR #86
 **Used for:** auditing the project against `REQUIREMENT.md`, tidying the Jira board, and writing `DELIVERY.md` with
-the improvements, the Kubernetes deployment on the Raspberry Pi and the real sprint history (HH-97, HH-98)
+the improvements, the Kubernetes deployment on the Raspberry Pi and the real sprint history (HH-97)
 
 ## Prompt
 
@@ -32,7 +32,7 @@ sent one after another in the same session.
 ```
 
 Summary in English: audit the project against the acceptance criteria of `REQUIREMENT.md` and Jira; fix the Jira
-board (sprint goals, epics, assignees, retro action points, post mortem, delete the sprint closed by mistake);
+board (sprint goals, epics, assignees, retro action points, delete the sprint closed by mistake);
 document in `DELIVERY.md` what Jira cannot fix (dates of closed sprints), the improvements with their degree of
 achievement, and the Raspberry Pi / K3s deployment with its configuration and screenshots; commit without pushing;
 create the Confluence space from that context, checking every statement of the minutes against the code and git.
@@ -48,8 +48,7 @@ create the Confluence space from that context, checking every statement of the m
   change the committed and delivered points of the minutes.
 * The screenshots of `docs/images/k8s/` were taken through the Cloudflare Quick Tunnel of the Pi; its URL changes
   when the `cloudflared` pod restarts.
-* The minutes are not trusted as a source of facts: what each sprint delivered comes from the merged PRs, and
-  statements of the minutes that the code contradicts are listed in the post mortem (HH-98).
+* The minutes are not trusted as a source of facts: what each sprint delivered comes from the merged PRs.
 * The minutes (.docx attached in Jira) were corrected paragraph by paragraph against the git history and the code,
   keeping attendance, votes and opinions, with a revision note at the end of each one; the originals are kept
   outside Jira.
