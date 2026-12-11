@@ -38,6 +38,7 @@ function startTime(value: string | null): number {
  * Video ratings: the average rating and, for logged-in users, a star picker to rate the video.
  * US-11: opening the page counts a view for the analytics of the owner.
  * US-10: logged-in users can reply to comments (shown nested) and like them.
+ * Authors can edit and delete their own comments.
  */
 const VideoDetailPage = () => {
   const { id } = useParams();
@@ -53,7 +54,7 @@ const VideoDetailPage = () => {
 };
 
 const VideoDetail = ({ id }: { id: number }) => {
-  const { video, status, retry, addComment, addReply, updateLike } = useVideoDetail(id);
+  const { video, status, retry, addComment, addReply, updateLike, updateComment, removeComment } = useVideoDetail(id);
   const { user } = useAuth();
   const { t, language } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -217,6 +218,8 @@ const VideoDetail = ({ id }: { id: number }) => {
         form={<CommentForm videoId={video.id} onCommentAdded={addComment} />}
         onReplyAdded={addReply}
         onLikeChanged={updateLike}
+        onCommentEdited={updateComment}
+        onCommentDeleted={removeComment}
       />
 
       {sharingAt !== null && (

@@ -31,10 +31,16 @@ export type Page<T> = {
 export type VideoComment = {
   id: number;
   author: string;
+  /** Account that wrote it, the only one that can edit or delete it; null for imported comments */
+  username: string | null;
   text: string;
   likeCount: number;
   /** ISO date; null for imported comments without a date */
   publishedAt: string | null;
+  /** Its author changed the text after publishing it */
+  edited: boolean;
+  /** Deleted, but still there for its replies: without author nor text */
+  deleted: boolean;
   /** US-10: whether the logged-in user likes it (always false for anonymous visitors) */
   likedByMe: boolean;
   /** US-10: replies, oldest first. Always empty for a reply: there is only one level */
@@ -154,6 +160,23 @@ export async function postReply(videoId: number, commentId: number, text: string
     { text }
   );
   return response.data;
+}
+
+/**
+ * Changes the text of a comment or reply of the logged-in user. The backend answers 403 for someone else's comment.
+ */
+export async function editComment(videoId: number, commentId: number, text: string): Promise<VideoComment> {
+  const response = await axios.put<VideoComment>(`${getEnv().API_BASE_URL}/videos/${videoId}/comments/${commentId}`, {
+    text,
+  });
+  return response.data;
+}
+
+/**
+ * Deletes a comment or reply of the logged-in user. One with replies stays in the video as `deleted`.
+ */
+export async function deleteComment(videoId: number, commentId: number): Promise<void> {
+  await axios.delete(`${getEnv().API_BASE_URL}/videos/${videoId}/comments/${commentId}`);
 }
 
 /**
